@@ -1,0 +1,2335 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cari Titikku! — Pembelajaran Koordinat Interaktif</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Theme Variables - injected here for instant load */
+    :root {
+      --bg-primary: #F5F7FB;
+      --bg-surface: rgba(255, 255, 255, 0.92);
+      --bg-card: rgba(255, 255, 255, 0.92);
+      --text-primary: #1A1A2E;
+      --text-secondary: #525B6C;
+      --text-tertiary: #7D8799;
+      --border: rgba(0, 0, 0, 0.08);
+      --shadow: rgba(0, 0, 0, 0.08);
+      --glass-bg: rgba(255, 255, 255, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.4);
+      --color-primary: #3478F6;
+      --color-secondary: #8B70E8;
+      --color-accent: #FFAD42;
+      --color-success: #22B573;
+      --color-error: #EF4444;
+      --color-warning: #F59E0B;
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #111318;
+      --bg-surface: rgba(28, 32, 41, 0.92);
+      --bg-card: rgba(36, 40, 50, 0.92);
+      --text-primary: #F0F0F5;
+      --text-secondary: #9CA3AF;
+      --text-tertiary: #6B7280;
+      --border: rgba(255, 255, 255, 0.08);
+      --shadow: rgba(0, 0, 0, 0.3);
+      --glass-bg: rgba(28, 32, 41, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Navbar -->
+  <nav id="navbar" class="hidden">
+    <div class="navbar-inner">
+      <div class="navbar-left" onclick="navigateTo('dashboard')"
+        style="cursor:pointer;display:flex;align-items:center;gap:8px">
+        
+        <span class="navbar-brand gradient-text">Cari Titikku!</span>
+      </div>
+      <div class="navbar-center">
+        <span id="navbar-title"></span>
+      </div>
+      <div class="navbar-right">
+        <button class="btn btn-icon navbar-btn" id="btn-profil" onclick="navigateTo('profil')" title="Profil Pengembang">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </button>
+        <button class="btn btn-icon navbar-btn" id="btn-bgm" onclick="toggleBGM()" title="Musik Latar"></button>
+        <button class="btn btn-icon navbar-btn" id="btn-help" onclick="showHelp()" title="Bantuan">?</button>
+        <button class="btn btn-icon navbar-btn" id="btn-theme" onclick="toggleTheme()" title="Ganti Tema"></button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content Area -->
+  <div id="app"></div>
+
+  <!-- Help Modal -->
+  <div class="modal-overlay" id="modal-help">
+    <div class="modal-content">
+      <h3 class="modal-title">Panduan Penggunaan</h3>
+      <div class="modal-body">
+        <p><strong>Selamat datang di Cari Titikku!</strong></p><br>
+        <p><strong>Tujuan:</strong> Pelajari titik koordinat pada sistem berpetak.</p>
+        <p><strong>Materi:</strong> Ikuti 6 subbab materi secara berurutan.</p>
+        <p><strong>Latihan:</strong> Pilih tingkat kesulitan dan kerjakan soal.</p>
+        <p><strong>Game:</strong> Selesaikan 12 misi koordinat bersama Tika!</p>
+        <p><strong>Kuis:</strong> 10 soal evaluasi, nilai minimal 70 untuk lulus.</p><br>
+        <p><strong>Tips:</strong> Koordinat ditulis (Kolom, Baris) = (Huruf, Angka).</p>
+        <p>Gunakan tombol tema di navbar untuk mode gelap/terang.</p>
+      </div>
+      <div class="modal-buttons">
+        <button class="btn btn-primary" onclick="closeHelp()">Mengerti!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exit Confirmation Modal -->
+  <div class="modal-overlay" id="modal-exit">
+    <div class="modal-content">
+      <h3 class="modal-title">Keluar dari Aplikasi?</h3>
+      <div class="modal-body">
+        <p>Apakah kamu yakin ingin mengakhiri pembelajaran?</p>
+        <p style="color:var(--text-tertiary);font-size:0.9rem;margin-top:8px">Progressmu tetap tersimpan.</p>
+      </div>
+      <div class="modal-buttons">
+        <button class="btn btn-secondary" onclick="closeExitModal()">Tidak, Kembali</button>
+        <button class="btn btn-danger" onclick="confirmExit()">Ya, Keluar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scratchpad Canvas -->
+  <div id="scratchpad" class="scratchpad-overlay hidden">
+    <div class="scratchpad-canvas-container">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-weight:600;font-size:0.9rem"> Papan Coretan</span>
+        <button class="btn btn-sm btn-secondary" onclick="closeScratchpad()"></button>
+      </div>
+      <canvas id="scratch-canvas" class="scratchpad-canvas" width="300" height="200"></canvas>
+      <div class="scratchpad-toolbar">
+        <button class="btn btn-sm btn-secondary" onclick="clearScratchpad()">Hapus</button>
+        <div style="display:flex;gap:4px">
+          <button class="color-btn" onclick="setScratchColor('#1A1A2E')"
+            style="background:#1A1A2E;width:24px;height:24px;border-radius:50%;border:2px solid var(--border);cursor:pointer"></button>
+          <button class="color-btn" onclick="setScratchColor('#3478F6')"
+            style="background:#3478F6;width:24px;height:24px;border-radius:50%;border:2px solid var(--border);cursor:pointer"></button>
+          <button class="color-btn" onclick="setScratchColor('#EF4444')"
+            style="background:#EF4444;width:24px;height:24px;border-radius:50%;border:2px solid var(--border);cursor:pointer"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confetti Container -->
+  <div id="confetti-container" class="confetti-container"></div>
+
+  <script>
+    // ============================================================
+    // CARI TITIKKU! - Complete Interactive Learning Application
+    // Matematika Kelas VI SD - Titik Koordinat pada Sistem Berpetak
+    // ============================================================
+
+    // ---- SOUND EFFECTS ----
+    const CLICK_SOUND_DATA = 'data:audio/mp3;base64,//OIxAAAAAAAAAAAAFhpbmcAAAAPAAAACgAACQAAJCQkJCQkJCQkSUlJSUlJSUlJSYCAgICAgICAgICSkpKSkpKSkpKSqampqampqampqcDAwMDAwMDAwMDS0tLS0tLS0tLS6enp6enp6enp6fv7+/v7+/v7+/v/////////////AAAAUExBTUUzLjEwMARQAAAAAAAAAAAVCCQCfyEAAeAAAAkAW+rBjwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//OIxAASoLqe10EwAMVCRIAImabgAcx4BjyAAC4CApxBAghGd4cmAyemEENiAEOCDihz+UDDhOH8Hw+Xfwff0qBB0QAhKAhwQd/wflz//4If/lz/8o7h9bjWt1iHMAAhKSwWaqqlpkKaA0DFCdhmMpTIVI0DwKnSxFOU52fJKLpgZsTXiADijW2CPQ3ZNNdQyG0pqRfM0QkYmB6GEkMNATXZk0UAUxa857ygI8ZdUjM6HHrrWvxVipk+YZf5lsEUzgsBfhdcplD+SB4lLHajr5V3daxXicXpq9K9UZbTKKPPKMPgWCrtyJUFNajz6y6moYzJf1KJqBJBlLJNflj8Sebl0vhE/hFL03qvM8l0utyqhubnMLs9Wk1uVxS3qmvR//OIxMhJLBaS/ZnYADsVpylzoMpFOztNev853OcsZ40309mUUu5dnViedJanreUlq8palJcp6K5et52eyip9i1GK8r72/qxYl1mkt6+ivWL1StFb965MYV6K9znIzN09FS/PX9zl61ld4vnqi6d3SBEJtYAgLbobBWTIQ0yIvxLVnTlBhBiAisLD0uCwGakbgEAM2CizaL0BGICQjOgUXmDABgYG9y6C8xog+Y8KkJpRPGz4BJtmKp0mCnVPRiQWY++nEiCwq6YeAISacEGdEoBBBUiM7GzYhcGgSdaNpMAF52PAkDCgeQEgoN3a33rDw3uw1OzzpiBJNZCzHAxBQvWj4yVBk0oAeypI61RlRtaitKBom7sdKBdXIUCwMBKa//OoxLZahBavH5vYBJdVJ5N9Q1kYgCQwamG4yF2nZfZ0UgUNn9YZBTfPU5KRgFA0bV8MrfV2H7gOlkeENSu9McicfsRd2Y5frfyT25qNQTNwTP0sNuu58lh+mfiJ3HrXXL4YhiCnitSLUhjMPRWTTV2kiOVez8dh3GXYxbDlinsY3JTWe6cp2mTdRuTyWmh3nfl+LX7Msl9qWwFfjMETEr3QQzlZn5TNUs73sr1I5bDEQg2MRu1TV5C/sok89LohKaqJmP+J6HtpIB4YBqgSGJUFkKALEAGiVMgFSFNkQiEd7SJhaM1lP2C9iqUGaIEzT5rX11XUKPm1IL2C2/OsYrXFoU9c/+UuoZhYnLNf819df+vzr4th7F1BxuSNqXVLZ3iesOSNrNYVrQYuWWkf0xTP3Xeca/hajbp61zmkGKVtq3H37/mqXuKmi2m7C83IF/woYa7QVTAi0iZrY9sFHInr3+mpi4j7Bfm26SE1YRoz0yZiMlwzgaXWTlm+LtWrcOt7VqZdWA6apF4NRB+NUkXUlqMajZIwcuqSUYk6TqKKSZqhX1JEVBuSXE2/Bo3s//NIxO8own6y/8l4AaVpMKNnItccZV5k5WVmN7OqDUSSkGLbN1xFgMbCqzBB8nE9BUZr+12Q2583mobmmwP/p2T91/12JuSTV+05fWMaSkGjvbjVvLqbinBP1/9rBKIQSRg4wREomVFIyQiVkAXjqJE0KRrUQjVh4zRHUUjInQXY1Ly3RVqMjdFCZrNy6oym//NYxM8kmn6W/mRHEWcc4yKKJ5H2IcFzxXbVyOIKKWWs80hwq9C1jBOYSSiWSTSusC1j1sw6rYYYa8lNckcFWwwriLhh92lXNPPIs2Uw2k3rmIlogYLSSvSNDOq1/f93ldHMPKlgYFYsCoK0o4K0FWuYepXMq6uJgE/n21tIa8aEHIvIpXwjRXUqtb4DqLaLBcYL5Vbc16aLYuqMWSKQlwK0XS8il1zIrKUXnSQMkjIyPpJI//NYxOMoo06HHkyREJtNXeitTpEaGqSRdtkSVobLpasijaA6itqiKPmUqSlEpeblL+te/Zy/ss/zv3Z27V2OdFyegm2RKNSC86w/GlFr6NOyfFFeTytsod2zqxn44yP/gVFYdJIiTQlliImJeFAt/7bbB0gFD2SERrBsVjJdtGoGAwQJFCxaCETitqLa6/qzh2SEKBtU2LUQnGiKpY3GuWqmDGso5GYsu1OehYAELGNMDj1N//NIxOcm4mZzHnyM9bkPVGzaFEjiVhe2O2ieagCnjaV/nxqHXE8TE03NG1a1F6xFa/2ivV7Vc6z6xss/z07CB17UdLGpE3Fktcn2lDfi2uPZhEwX7eKz1+XsqrbZZAA5rfdQHVCoyqFle+M9e6hPnz7vXz7b1Wq2LhirX2hRs4UpPgC4GMzAIlTzW8iRR9VO//NYxM4mC0JXHk4RAXpm1CtVVfYMFWGolVL1XZmNmZj1UvVV2ZuM2GAj5qqw/uzMyibayTBQrJ/8CgpsFO83+eFBT+/FhDBoKCiuBR2Rx1r5Zf03/xBaBQmeBVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NIxNwfoho+XnmHJVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MYxOABCA4QADAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
+
+    function playClickSound() {
+      try {
+        const audio = new Audio('assets/bgm/click.mp3');
+        audio.volume = 0.85;
+        audio.play().catch(() => {
+          try {
+            const fallback = new Audio(CLICK_SOUND_DATA);
+            fallback.volume = 0.85;
+            fallback.play().catch(() => { });
+          } catch (e) { }
+        });
+      } catch (e) {
+        try {
+          const fallback = new Audio(CLICK_SOUND_DATA);
+          fallback.volume = 0.85;
+          fallback.play().catch(() => { });
+        } catch (e2) { }
+      }
+    }
+
+    function playJokowiSound(callback) {
+      try {
+        const audio = new Audio('assets/bgm/jokowi-kaget.mp3');
+        audio.volume = 1.0;
+        let finished = false;
+        const next = () => {
+          if (!finished) {
+            finished = true;
+            if (callback) callback();
+          }
+        };
+        audio.onended = next;
+        audio.onerror = next;
+        setTimeout(next, 950);
+        audio.play().catch(next);
+      } catch (e) {
+        if (callback) callback();
+      }
+    }
+
+    // ---- BACKGROUND MUSIC (BGM) ----
+    let bgmAudio = null;
+    let bgmEnabled = true;
+
+    function initBGM() {
+      if (!bgmAudio) {
+        bgmAudio = new Audio('assets/bgm/Gaming.mp3');
+        bgmAudio.loop = true;
+        bgmAudio.volume = 0.35;
+      }
+    }
+
+    function startBGM() {
+      if (!bgmEnabled) return;
+      initBGM();
+      if (bgmAudio && bgmAudio.paused) {
+        bgmAudio.play().then(() => {
+          updateBgmBtn();
+        }).catch(() => {});
+      }
+    }
+
+    function toggleBGM() {
+      initBGM();
+      if (!bgmAudio) return;
+      if (bgmAudio.paused) {
+        bgmEnabled = true;
+        bgmAudio.play().then(() => {
+          updateBgmBtn();
+        }).catch(() => {});
+      } else {
+        bgmEnabled = false;
+        bgmAudio.pause();
+        updateBgmBtn();
+      }
+    }
+
+    function updateBgmBtn() {
+      const btn = document.getElementById('btn-bgm');
+      if (!btn) return;
+      const isPlaying = bgmAudio && !bgmAudio.paused;
+      btn.innerHTML = isPlaying
+        ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+        : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.4"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+      btn.title = isPlaying ? 'Matikan Musik Latar' : 'Nyalakan Musik Latar';
+    }
+
+    window.startLearningWithSound = function () {
+      const btn = document.getElementById('btn-start-learning');
+      if (btn) {
+        btn.style.pointerEvents = 'none';
+        btn.style.transform = 'scale(0.96)';
+        btn.style.filter = 'brightness(1.15)';
+      }
+      playJokowiSound(() => {
+        navigateTo('dashboard');
+        startBGM();
+      });
+    };
+
+    // Attach global click sound listener for any button, card, or interactive element
+    document.addEventListener('pointerdown', (e) => {
+      const target = e.target.closest('button, .btn, .card-interactive, [onclick], [data-col], .color-btn, .navbar-btn, .navbar-left');
+      if (target) {
+        if (target.id === 'btn-start-learning' || target.classList.contains('btn-start-learning')) return;
+        playClickSound();
+      }
+    }, true);
+
+    // ---- CONSTANTS ----
+    const COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    const ROWS = [1, 2, 3, 4, 5];
+    const SCREEN_TITLES = {
+      loading: '', opening: '', dashboard: 'Menu Utama',
+      tujuan: 'Tujuan Pembelajaran', materi: 'Materi Pembelajaran',
+      latihan: 'Latihan Koordinat', game: 'Game Cari Titikku!',
+      kuis: 'Kuis Evaluasi', hasil: 'Hasil Belajar',
+      profil: 'Profil Pengembang'
+    };
+
+    // ---- APP STATE ----
+    const state = {
+      screen: 'loading',
+      materiStep: 0,
+      latihanLevel: null,
+      latihanQuestions: [],
+      latihanCurrent: 0,
+      latihanScore: 0,
+      latihanResults: [],
+      latihanScores: {},
+      gameMission: 0,
+      gameScore: 0,
+      gameMissions: [],
+      gameAttempts: 3,
+      gameFoundCells: [],
+      gameStarted: false,
+      kuisQuestions: [],
+      kuisCurrent: 0,
+      kuisScore: 0,
+      kuisAnswers: [],
+      kuisStarted: false,
+      kuisStartTime: 0,
+      completed: new Set(),
+      bestKuisScore: 0,
+      bestGameScore: 0,
+    };
+
+    // Hapus data progres lama di localStorage agar selalu mulai segar (tanpa riwayat)
+    try {
+      localStorage.removeItem('ct-completed');
+      localStorage.removeItem('ct-latihan');
+      localStorage.removeItem('ct-kuis-best');
+      localStorage.removeItem('ct-game-best');
+    } catch (e) {}
+
+    function saveProgress() {
+      // Tidak menyimpan ke localStorage agar setiap sesi belajar baru tidak menyimpan riwayat progres sebelumnya
+      if (state.kuisScore > state.bestKuisScore) {
+        state.bestKuisScore = state.kuisScore;
+      }
+      if (state.gameScore > state.bestGameScore) {
+        state.bestGameScore = state.gameScore;
+      }
+    }
+    function resetAllProgress() {
+      state.completed.clear();
+      state.latihanScores = {};
+      state.bestKuisScore = 0;
+      state.bestGameScore = 0;
+      state.kuisScore = 0;
+      state.gameScore = 0;
+      try {
+        localStorage.removeItem('ct-completed');
+        localStorage.removeItem('ct-latihan');
+        localStorage.removeItem('ct-kuis-best');
+        localStorage.removeItem('ct-game-best');
+      } catch (e) {}
+    }
+    function markComplete(section) {
+      state.completed.add(section);
+      saveProgress();
+    }
+
+    // ---- THEME ----
+    function initTheme() {
+      const saved = localStorage.getItem('ct-theme');
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme:dark)').matches)) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+      updateThemeBtn();
+    }
+    function toggleTheme() {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      localStorage.setItem('ct-theme', isDark ? 'light' : 'dark');
+      updateThemeBtn();
+    }
+    function updateThemeBtn() {
+      const btn = document.getElementById('btn-theme');
+      if (!btn) return;
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      btn.innerHTML = isDark ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    }
+
+    // ---- HELPERS ----
+    function $(id) { return document.getElementById(id); }
+    function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = randomInt(0, i);[a[i], a[j]] = [a[j], a[i]]; } return a; }
+    function randomCol(maxIdx) { return COLS[randomInt(0, (maxIdx || 7))]; }
+    function randomRow(maxIdx) { return ROWS[randomInt(0, (maxIdx || 4))]; }
+    function randomCoord(maxC, maxR) { return { col: randomCol(maxC), row: randomRow(maxR) }; }
+    function coordStr(c) { return `(${c.col}, ${c.row})`; }
+    function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+    function getStars(pct) { return pct >= 80 ? 3 : pct >= 50 ? 2 : 1; }
+    function starsHTML(n, size) {
+      const s = size || '1.5rem';
+      let h = '';
+      for (let i = 1; i <= 3; i++) h += (i <= n ? `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="#FFAD42" stroke="#FFAD42" stroke-width="1" style="margin:0 1px;vertical-align:middle"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>` : `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="var(--border)" stroke-width="2" style="margin:0 1px;vertical-align:middle"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`);
+      return h;
+    }
+
+    // ---- CONFETTI ----
+    function fireConfetti() {
+      const c = $('confetti-container');
+      c.innerHTML = '';
+      const colors = ['#3478F6', '#8B70E8', '#FFAD42', '#22B573', '#EF4444', '#F59E0B'];
+      for (let i = 0; i < 60; i++) {
+        const p = document.createElement('div');
+        p.className = 'confetti-piece';
+        p.style.left = randomInt(0, 100) + '%';
+        p.style.background = colors[randomInt(0, colors.length - 1)];
+        p.style.animationDelay = (Math.random() * 2) + 's';
+        p.style.animationDuration = (2 + Math.random() * 2) + 's';
+        p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        p.style.width = randomInt(6, 12) + 'px';
+        p.style.height = randomInt(6, 12) + 'px';
+        c.appendChild(p);
+      }
+      setTimeout(() => c.innerHTML = '', 4000);
+    }
+
+    // ---- MODALS ----
+    function showHelp() { $('modal-help').classList.add('active'); }
+    function closeHelp() { $('modal-help').classList.remove('active'); }
+    function showExitModal() { $('modal-exit').classList.add('active'); }
+    function closeExitModal() { $('modal-exit').classList.remove('active'); }
+    function confirmExit() { if (bgmAudio) bgmAudio.pause(); resetAllProgress(); closeExitModal(); navigateTo('opening'); }
+
+    // ---- SCRATCHPAD ----
+    let scratchCtx = null, scratchDrawing = false, scratchColor = '#1A1A2E';
+    function initScratchpad() {
+      const canvas = $('scratch-canvas');
+      if (!canvas) return;
+      scratchCtx = canvas.getContext('2d');
+      canvas.addEventListener('pointerdown', e => { scratchDrawing = true; scratchCtx.beginPath(); scratchCtx.moveTo(e.offsetX, e.offsetY); });
+      canvas.addEventListener('pointermove', e => { if (!scratchDrawing) return; scratchCtx.strokeStyle = scratchColor; scratchCtx.lineWidth = 2; scratchCtx.lineCap = 'round'; scratchCtx.lineTo(e.offsetX, e.offsetY); scratchCtx.stroke(); });
+      canvas.addEventListener('pointerup', () => scratchDrawing = false);
+      canvas.addEventListener('pointerleave', () => scratchDrawing = false);
+    }
+    function openScratchpad() { $('scratchpad').classList.remove('hidden'); }
+    function closeScratchpad() { $('scratchpad').classList.add('hidden'); }
+    function clearScratchpad() { if (scratchCtx) scratchCtx.clearRect(0, 0, 300, 200); }
+    function setScratchColor(c) { scratchColor = c; }
+
+    // ---- COORDINATE GRID COMPONENT ----
+    function renderGrid(containerId, opts) {
+      const o = Object.assign({
+        cols: COLS, rows: [...ROWS].reverse(), // display top to bottom: 5,4,3,2,1
+        cellSize: 50, interactive: false, onClick: null,
+        highlighted: [], selected: null, correct: null, wrong: [],
+        showLabels: true, showGuides: false, disabled: false,
+        objects: null, // [{col,row,emoji,label}]
+      }, opts);
+
+      const container = $(containerId);
+      if (!container) return;
+
+      const numCols = o.cols.length;
+      const numRows = o.rows.length;
+      const labelW = 30, labelH = 30;
+      const totalW = labelW + numCols * o.cellSize;
+      const totalH = labelH + numRows * o.cellSize;
+
+      // Check if we need to scale for mobile
+      const maxW = Math.min(container.offsetWidth || 500, 500) - 20;
+      const scale = totalW > maxW ? maxW / totalW : 1;
+      const cs = Math.floor(o.cellSize * scale);
+      const lw = Math.floor(labelW * scale);
+      const lh = Math.floor(labelH * scale);
+
+      let html = `<div class="grid-wrapper" style="display:inline-block;position:relative;user-select:none">`;
+      html += `<div style="display:grid;grid-template-columns:${lw}px repeat(${numCols},${cs}px);grid-template-rows:repeat(${numRows},${cs}px) ${lh}px;gap:0;border-radius:12px;overflow:hidden;border:2px solid var(--border);background:var(--bg-surface)">`;
+
+      // Grid cells
+      for (let ri = 0; ri < numRows; ri++) {
+        const rowVal = o.rows[ri]; // 5,4,3,2,1
+        // Row label
+        html += `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:${Math.max(11, cs * 0.3)}px;color:var(--color-secondary);background:var(--bg-card)">${rowVal}</div>`;
+
+        for (let ci = 0; ci < numCols; ci++) {
+          const colVal = o.cols[ci];
+          const isHighlighted = o.highlighted.find(h => h.col === colVal && h.row === rowVal);
+          const isSelected = o.selected && o.selected.col === colVal && o.selected.row === rowVal;
+          const isCorrect = o.correct && o.correct.col === colVal && o.correct.row === rowVal;
+          const isWrong = o.wrong.find(w => w.col === colVal && w.row === rowVal);
+          const obj = o.objects ? o.objects.find(ob => ob.col === colVal && ob.row === rowVal) : null;
+
+          let bg = 'var(--bg-card)';
+          let borderStyle = '1px solid var(--border)';
+          let content = '';
+          let cursor = o.interactive && !o.disabled ? 'pointer' : 'default';
+
+          if (isCorrect) { bg = 'rgba(34,181,115,0.2)'; borderStyle = '2px solid var(--color-success)'; content = '<svg width="' + Math.max(14, cs * 0.4) + '" height="' + Math.max(14, cs * 0.4) + '" viewBox="0 0 24 24" fill="none" stroke="var(--color-success)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'; }
+          else if (isWrong) { bg = 'rgba(239,68,68,0.15)'; borderStyle = '2px solid var(--color-error)'; content = '<svg width="' + Math.max(14, cs * 0.4) + '" height="' + Math.max(14, cs * 0.4) + '" viewBox="0 0 24 24" fill="none" stroke="var(--color-error)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'; }
+          else if (isHighlighted) { bg = isHighlighted.color || 'rgba(52,120,246,0.15)'; content = `<span style="font-size:${Math.max(14, cs * 0.4)}px">${isHighlighted.label || '●'}</span>`; }
+          else if (isSelected) { bg = 'rgba(52,120,246,0.1)'; borderStyle = '2px solid var(--color-primary)'; }
+
+          if (obj) { content = `<span style="font-size:${Math.max(16, cs * 0.45)}px" title="${obj.label}">${obj.emoji}</span>`; }
+
+          const hover = o.interactive && !o.disabled ?
+            `onmouseenter="this.style.background='rgba(52,120,246,0.08)'" onmouseleave="this.style.background='${bg}'"` : '';
+          const click = o.interactive && !o.disabled && o.onClick ?
+            `onclick="(${o.onClick.toString()})('${colVal}',${rowVal})"` : '';
+
+          html += `<div style="display:flex;align-items:center;justify-content:center;width:${cs}px;height:${cs}px;background:${bg};border:${borderStyle};cursor:${cursor};transition:background 0.2s" ${hover} ${click} data-col="${colVal}" data-row="${rowVal}">${content}</div>`;
+        }
+      }
+
+      // Bottom row: empty corner + column labels
+      html += `<div style="background:var(--bg-card)"></div>`;
+      for (let ci = 0; ci < numCols; ci++) {
+        html += `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;font-size:${Math.max(11, cs * 0.3)}px;color:var(--color-primary);background:var(--bg-card)">${o.cols[ci]}</div>`;
+      }
+
+      html += `</div></div>`;
+      container.innerHTML = html;
+    }
+
+    // ---- MASCOT TIKA (PIRATE DOLPHIN) ----
+    function tikaSVG(size, mood) {
+      const s = size || 110;
+      const moods = {
+        happy: '',
+        waving: '',
+        celebrating: '',
+        thinking: '',
+        pointing: '',
+        sad: '',
+      };
+      const extra = moods[mood] || '';
+
+      return `
+  <div style="display:inline-flex;flex-direction:column;align-items:center;position:relative;animation:bounce 2.6s ease-in-out infinite;flex-shrink:0;user-select:none">
+    <div style="position:relative;width:${s}px;height:${Math.round(s * 1.36)}px;display:flex;align-items:center;justify-content:center">
+      <img src="assets/image/mascot.png" alt="Maskot Tika Si Lumba Petualang" style="width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 16px rgba(0,0,0,0.3))">
+      ${extra ? `<span style="font-size:${Math.max(18, Math.round(s * 0.28))}px;position:absolute;top:-4px;right:-8px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5))">${extra}</span>` : ''}
+    </div>
+  </div>`;
+    }
+
+    function tikaBubble(message, mood, size) {
+      return `
+  <div style="display:flex;align-items:flex-start;gap:16px;margin:16px 0">
+    ${tikaSVG(size || 80, mood || 'happy')}
+    <div class="card" style="flex:1;position:relative;padding:16px 20px">
+      <div style="position:absolute;left:-8px;top:20px;width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-right:8px solid var(--bg-card)"></div>
+      <p style="margin:0;line-height:1.6">${message}</p>
+    </div>
+  </div>`;
+    }
+
+    // ---- NAVIGATION ----
+    function navigateTo(screen) {
+      state.screen = screen;
+      renderScreen();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (screen !== 'loading' && screen !== 'opening') {
+        startBGM();
+      }
+    }
+
+    function renderScreen() {
+      const app = $('app');
+      const nav = $('navbar');
+
+      // Show/hide navbar
+      if (['loading', 'opening'].includes(state.screen)) {
+        nav.classList.add('hidden');
+        app.style.paddingTop = '0';
+      } else {
+        nav.classList.remove('hidden');
+        app.style.paddingTop = '70px';
+        $('navbar-title').textContent = SCREEN_TITLES[state.screen] || '';
+        updateThemeBtn();
+        updateBgmBtn();
+      }
+
+      // Render screen
+      switch (state.screen) {
+        case 'loading': renderLoading(); break;
+        case 'opening': renderOpening(); break;
+        case 'dashboard': renderDashboard(); break;
+        case 'tujuan': renderTujuan(); break;
+        case 'materi': renderMateri(); break;
+        case 'latihan': renderLatihan(); break;
+        case 'game': renderGame(); break;
+        case 'kuis': renderKuis(); break;
+        case 'hasil': renderHasil(); break;
+        case 'profil': renderProfil(); break;
+      }
+    }
+
+    // ============================================================
+    // SCREEN: LOADING
+    // ============================================================
+    function renderLoading() {
+      const app = $('app');
+      app.innerHTML = `
+  <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;position:relative;overflow:hidden">
+    <!-- Background dots -->
+    <div id="loading-dots" style="position:absolute;inset:0;pointer-events:none;opacity:0.25"></div>
+    <!-- Logo / Mascot -->
+    <div style="animation:scaleIn 0.6s ease">
+      <img src="assets/image/mascot.png" alt="Cari Titikku" style="width:90px;height:120px;object-fit:contain;filter:drop-shadow(0 8px 20px rgba(0,0,0,0.35))">
+    </div>
+    <h1 class="gradient-text" style="font-size:2.4rem;font-weight:800;animation:slideDown 0.8s ease">Cari Titikku!</h1>
+    <p style="color:var(--text-secondary);font-size:1rem;animation:fadeIn 1s ease">Petualangan Koordinat Seru!</p>
+    <!-- Progress bar -->
+    <div style="width:220px;margin-top:12px;animation:fadeIn 1.2s ease">
+      <div class="progress-bar-container" style="height:8px">
+        <div id="loading-bar" class="progress-bar-fill" style="width:0%;transition:width 2.5s ease"></div>
+      </div>
+      <p style="color:var(--text-tertiary);font-size:0.85rem;text-align:center;margin-top:8px" id="loading-text">Memuat petualangan...</p>
+    </div>
+  </div>`;
+
+      // Animate loading dots
+      const dotsEl = $('loading-dots');
+      for (let i = 0; i < 30; i++) {
+        const dot = document.createElement('div');
+        dot.style.cssText = `position:absolute;width:4px;height:4px;border-radius:50%;background:var(--color-primary);left:${randomInt(5, 95)}%;top:${randomInt(5, 95)}%;animation:pulse ${1 + Math.random() * 2}s ease-in-out infinite;animation-delay:${Math.random() * 2}s`;
+        dotsEl.appendChild(dot);
+      }
+
+      // Start loading animation
+      setTimeout(() => { $('loading-bar').style.width = '100%'; }, 100);
+      setTimeout(() => { $('loading-text').textContent = 'Menyiapkan materi...'; }, 1000);
+      setTimeout(() => { $('loading-text').textContent = 'Hampir selesai...'; }, 2000);
+      setTimeout(() => { navigateTo('opening'); }, 3000);
+    }
+
+    // ============================================================
+    // SCREEN: OPENING
+    // ============================================================
+    function renderOpening() {
+      const app = $('app');
+      app.innerHTML = `
+  <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px 20px;position:relative;overflow:hidden">
+    <!-- Hero Glass Card -->
+    <div class="card" style="max-width:540px;width:100%;text-align:center;padding:36px 28px;display:flex;flex-direction:column;align-items:center;gap:16px;box-shadow:0 12px 36px var(--shadow);border:1px solid var(--border)">
+      <!-- Mascot -->
+      <div style="animation:slideDown 0.8s ease">
+        ${tikaSVG(140, 'waving')}
+      </div>
+      
+      <!-- Title -->
+      <div style="text-align:center;animation:fadeIn 1s ease">
+        <h1 class="gradient-text" style="font-size:2.8rem;font-weight:800;line-height:1.2">Cari Titikku!</h1>
+        <p style="font-size:1.05rem;color:var(--text-secondary);margin-top:6px">Petualangan Koordinat untuk Kelas VI SD</p>
+      </div>
+      
+      <!-- School info -->
+      <div style="animation:fadeIn 1.2s ease;text-align:center">
+        <span class="badge badge-primary" style="font-size:0.85rem;padding:6px 16px">Matematika • Fase C</span>
+        <p style="color:var(--text-tertiary);font-size:0.9rem;margin-top:6px">SD Negeri Kauman Karangrejo</p>
+      </div>
+      
+      <!-- Start button -->
+      <div style="animation:slideUp 1s ease;margin-top:8px">
+        <button class="btn btn-primary btn-lg btn-start-learning" id="btn-start-learning" onclick="startLearningWithSound()" style="font-size:1.15rem;padding:16px 48px;border-radius:16px">
+          ▶ Mulai Belajar
+        </button>
+      </div>
+    </div>
+  </div>`;
+    }
+
+    // ============================================================
+    // SCREEN: DASHBOARD
+    // ============================================================
+    function renderDashboard() {
+      const menus = [
+        { id: 'tujuan', image: 'assets/image/tujuan belajar.png', title: 'Tujuan Pembelajaran', desc: 'Ketahui tujuan belajar koordinat', color: '#3478F6' },
+        { id: 'materi', image: 'assets/image/materi.png', title: 'Materi Pembelajaran', desc: 'Pelajari sistem berpetak & koordinat', color: '#8B70E8' },
+        { id: 'latihan', image: 'assets/image/latihan.png', title: 'Latihan Koordinat', desc: 'Latih kemampuanmu (Mudah-Sulit)', color: '#FFAD42' },
+        { id: 'game', image: 'assets/image/game.png', title: 'Game "Cari Titikku!"', desc: 'Petualangan 12 misi koordinat', color: '#22B573' },
+        { id: 'kuis', image: 'assets/image/kuis.png', title: 'Kuis Evaluasi', desc: '10 soal untuk uji pemahamanmu', color: '#EF4444' },
+        { id: 'hasil', image: 'assets/image/selesai.png', title: 'Selesai / Keluar', desc: 'Lihat hasil & akhiri pembelajaran', color: '#6B7280' },
+      ];
+
+      const completedCount = state.completed.size;
+      const progressPct = Math.round((completedCount / 6) * 100);
+
+      const app = $('app');
+      app.innerHTML = `
+  <div class="section-container wide">
+    ${tikaBubble('Hai para petualang! Selamat datang di <strong>Cari Titikku!</strong> Pilih menu untuk mulai belajar!', 'happy', 70)}
+    
+    <!-- Progress -->
+    <div class="card" style="margin-bottom:24px;padding:16px 20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-weight:600;font-size:0.9rem">Progress Belajar</span>
+        <span style="font-size:0.85rem;color:var(--text-secondary)">${completedCount}/6 selesai</span>
+      </div>
+      <div class="progress-bar-container">
+        <div class="progress-bar-fill" style="width:${progressPct}%"></div>
+      </div>
+    </div>
+    
+    <!-- Menu Grid -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px">
+      ${menus.map((m, i) => `
+        <div class="card card-interactive" onclick="navigateTo('${m.id}')" 
+             style="border-top:3px solid ${m.color};animation:slideUp ${0.3 + i * 0.1}s ease both;position:relative;padding:16px;overflow:hidden;text-align:center">
+          <div style="width:100%;height:165px;border-radius:12px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;padding:2px">
+            <img src="${m.image}" alt="${m.title}" style="max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transition:transform 0.3s ease;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.12))">
+          </div>
+          <p style="color:var(--text-secondary);font-size:0.88rem;margin:0">${m.desc}</p>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- Navigation Buttons -->
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="navigateTo('opening')">← Halaman Judul</button>
+      <button class="btn btn-primary" onclick="navigateTo('tujuan')">Mulai: Tujuan Pembelajaran →</button>
+    </div>
+  </div>`;
+    }
+
+    // ============================================================
+    // SCREEN: TUJUAN PEMBELAJARAN
+    // ============================================================
+    function renderTujuan() {
+      const objectives = [
+        { icon: '', text: 'Menggunakan sistem berpetak untuk menyatakan koordinat lokasi benda.', color: 'var(--color-primary)' },
+        { icon: '', text: 'Menentukan koordinat titik berdasarkan gambar pada bidang berpetak.', color: 'var(--color-secondary)' },
+        { icon: '', text: 'Menentukan posisi benda berdasarkan koordinat yang diberikan.', color: 'var(--color-success)' },
+      ];
+
+      const app = $('app');
+      app.innerHTML = `
+  <div class="section-container">
+    <!-- Step indicator -->
+    <div class="step-indicator">
+      <div class="step-dot active"></div>
+      ${[2, 3, 4, 5, 6].map(() => '<div class="step-dot"></div>').join('')}
+      <span class="step-label">1 / 6</span>
+    </div>
+    
+    <div style="text-align:center;margin-bottom:24px;animation:fadeIn 0.5s ease">
+      <span style="font-size:3rem"></span>
+      <h2 class="section-title" style="margin-top:8px">Tujuan Pembelajaran</h2>
+      <p class="section-subtitle">Setelah mempelajari materi ini, kamu akan mampu:</p>
+    </div>
+    
+    <div style="display:flex;flex-direction:column;gap:16px">
+      ${objectives.map((o, i) => `
+        <div class="card" style="border-left:4px solid ${o.color};animation:slideLeft ${0.3 + i * 0.15}s ease both">
+          <div style="display:flex;align-items:center;gap:16px">
+            <div style="width:40px;height:40px;border-radius:12px;background:${o.color}15;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">${o.icon}</div>
+            <div>
+              <span style="font-size:0.8rem;color:var(--text-tertiary);font-weight:600">TUJUAN ${i + 1}</span>
+              <p style="font-weight:500;margin-top:2px">${o.text}</p>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    
+    ${tikaBubble('Yuk kita mulai petualangan koordinat! ', 'pointing', 60)}
+    
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="navigateTo('dashboard')">← Kembali ke Dashboard</button>
+      <button class="btn btn-primary" onclick="navigateTo('materi')">Lanjut ke Materi →</button>
+    </div>
+  </div>`;
+
+      markComplete('tujuan');
+    }
+
+    // ============================================================
+    // SCREEN: MATERI PEMBELAJARAN
+    // ============================================================
+    function renderMateri() {
+      const step = state.materiStep;
+      const app = $('app');
+
+      // Step indicator
+      let stepDots = '';
+      for (let i = 0; i < 6; i++) {
+        stepDots += `<div class="step-dot ${i === step ? 'active' : i < step ? 'completed' : ''}"></div>`;
+      }
+
+      const titles = [
+        'Pengenalan Sistem Berpetak',
+        'Mengenal Baris dan Kolom',
+        'Pengertian Titik Koordinat',
+        'Cara Membaca Koordinat',
+        'Menentukan Koordinat',
+        'Menentukan Posisi dari Koordinat'
+      ];
+
+      let content = '';
+
+      switch (step) {
+        case 0: content = materiStep0(); break;
+        case 1: content = materiStep1(); break;
+        case 2: content = materiStep2(); break;
+        case 3: content = materiStep3(); break;
+        case 4: content = materiStep4(); break;
+        case 5: content = materiStep5(); break;
+      }
+
+      app.innerHTML = `
+  <div class="section-container">
+    <div class="step-indicator">
+      ${stepDots}
+      <span class="step-label">${step + 1} / 6</span>
+    </div>
+    
+    <h2 class="section-title" style="animation:fadeIn 0.4s ease">${titles[step]}</h2>
+    <p class="section-subtitle">Materi ${step + 1} dari 6</p>
+    
+    <div style="animation:slideUp 0.4s ease">
+      ${content}
+    </div>
+    
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="${step === 0 ? "navigateTo('tujuan')" : "state.materiStep--;renderMateri();window.scrollTo({top:0,behavior:'smooth'})"}">
+        ← ${step === 0 ? 'Tujuan Pembelajaran' : 'Subbab Sebelumnya'}
+      </button>
+      <button class="btn btn-primary" onclick="${step === 5 ? "markComplete('materi');navigateTo('latihan')" : "state.materiStep++;renderMateri();window.scrollTo({top:0,behavior:'smooth'})"}">
+        ${step === 5 ? 'Lanjut: Latihan Koordinat →' : 'Subbab Berikutnya →'}
+      </button>
+    </div>
+  </div>`;
+
+      // Post-render hooks for interactive content
+      setTimeout(() => {
+        if (step === 0) postRenderMateri0();
+        if (step === 1) postRenderMateri1();
+        if (step === 4) postRenderMateri4();
+        if (step === 5) postRenderMateri5();
+      }, 100);
+    }
+
+    // Materi Step 0: Pengenalan Sistem Berpetak
+    function materiStep0() {
+      return `
+    <div class="card" style="margin-bottom:16px;padding:20px">
+      <p style="margin-bottom:16px">Bayangkan kamu sedang melihat <strong>denah sebuah taman</strong> dari atas. Taman ini memiliki garis-garis yang membentuk petak-petak, seperti papan catur. </p>
+      <p style="margin-bottom:16px">Di taman ini ada beberapa benda. <strong>Klik benda di grid</strong> untuk melihat posisinya!</p>
+      <div id="grid-materi0" style="display:flex;justify-content:center;margin:16px 0"></div>
+      <div id="info-materi0" class="feedback feedback-info" style="display:none"></div>
+      <p style="color:var(--text-secondary);font-size:0.9rem;margin-top:12px"> <strong>Sistem berpetak</strong> membantu kita menentukan lokasi benda secara tepat. Setiap benda memiliki posisi yang dapat dinyatakan dengan koordinat.</p>
+    </div>`;
+    }
+    function postRenderMateri0() {
+      renderGrid('grid-materi0', {
+        cellSize: 48,
+        interactive: true,
+        objects: [
+          { col: 'B', row: 3, label: 'Pohon' },
+          { col: 'E', row: 2, label: 'Bangku' },
+          { col: 'D', row: 4, label: 'Perosotan' },
+          { col: 'G', row: 5, label: 'Ayunan' },
+        ],
+        onClick: function (col, row) {
+          const objs = [{ col: 'B', row: 3, label: 'Pohon' }, { col: 'E', row: 2, label: 'Bangku' }, { col: 'D', row: 4, label: 'Perosotan' }, { col: 'G', row: 5, label: 'Ayunan' }];
+          const obj = objs.find(o => o.col === col && o.row === parseInt(row));
+          const info = document.getElementById('info-materi0');
+          if (obj) {
+            info.style.display = 'flex';
+            info.innerHTML = `${obj.emoji} <strong>${obj.label}</strong> berada di posisi koordinat <strong>(${obj.col}, ${obj.row})</strong>`;
+          } else {
+            info.style.display = 'flex';
+            info.className = 'feedback feedback-info';
+            info.innerHTML = ` Petak <strong>(${col}, ${row})</strong> — Tidak ada benda di sini.`;
+          }
+        }
+      });
+    }
+
+    // Materi Step 1: Mengenal Baris dan Kolom
+    function materiStep1() {
+      return `
+    <div class="card" style="margin-bottom:16px;padding:20px">
+      <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+        <button class="btn btn-sm" onclick="highlightCols()" style="background:rgba(52,120,246,0.15);color:var(--color-primary);border:1px solid var(--color-primary)"> Sorot Kolom (Huruf)</button>
+        <button class="btn btn-sm" onclick="highlightRows()" style="background:rgba(139,112,232,0.15);color:var(--color-secondary);border:1px solid var(--color-secondary)"> Sorot Baris (Angka)</button>
+        <button class="btn btn-sm btn-secondary" onclick="clearHighlight()">Hapus Sorotan</button>
+      </div>
+      <div id="grid-materi1" style="display:flex;justify-content:center;margin:16px 0"></div>
+      
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">
+        <div class="card" style="border-left:3px solid var(--color-primary);padding:12px 16px">
+          <strong style="color:var(--color-primary)">Kolom (Mendatar)</strong>
+          <p style="font-size:0.88rem;color:var(--text-secondary);margin-top:4px">Ditandai huruf <strong>A – H</strong> pada sumbu horizontal (bawah).</p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--color-secondary);padding:12px 16px">
+          <strong style="color:var(--color-secondary)">Baris (Tegak)</strong>
+          <p style="font-size:0.88rem;color:var(--text-secondary);margin-top:4px">Ditandai angka <strong>1 – 5</strong> pada sumbu vertikal (kiri).</p>
+        </div>
+      </div>
+    </div>`;
+    }
+    function postRenderMateri1() { renderGrid('grid-materi1', { cellSize: 46 }); }
+    // Global highlight functions for materi step 1
+    window.highlightCols = function () {
+      const highlighted = [];
+      COLS.forEach(c => ROWS.forEach(r => highlighted.push({ col: c, row: r, color: 'rgba(52,120,246,0.1)', label: '' })));
+      renderGrid('grid-materi1', { cellSize: 46, highlighted });
+    };
+    window.highlightRows = function () {
+      const highlighted = [];
+      COLS.forEach(c => ROWS.forEach(r => highlighted.push({ col: c, row: r, color: 'rgba(139,112,232,0.1)', label: '' })));
+      renderGrid('grid-materi1', { cellSize: 46, highlighted });
+    };
+    window.clearHighlight = function () {
+      renderGrid('grid-materi1', { cellSize: 46 });
+    };
+
+    // Materi Step 2: Pengertian Titik Koordinat
+    function materiStep2() {
+      return `
+    <div class="card" style="margin-bottom:16px;padding:20px">
+      <p style="margin-bottom:16px">Perhatikan <strong>titik merah</strong> pada grid di bawah ini. Titik tersebut berada di perpotongan kolom <strong>D</strong> dan baris <strong>4</strong>.</p>
+      <div id="grid-materi2" style="display:flex;justify-content:center;margin:16px 0"></div>
+      
+      <div class="card" style="background:linear-gradient(135deg,rgba(52,120,246,0.08),rgba(139,112,232,0.08));border:1px solid rgba(52,120,246,0.2);padding:20px;margin-top:16px">
+        <h4 style="font-weight:700;color:var(--color-primary);margin-bottom:8px"> Definisi</h4>
+        <p><strong>Titik koordinat</strong> adalah pasangan <strong>kolom</strong> dan <strong>baris</strong> yang menunjukkan posisi tepat suatu titik pada bidang berpetak.</p>
+        <p style="margin-top:8px">Ditulis sebagai: <strong style="font-size:1.2rem;color:var(--color-primary)">(Kolom, Baris)</strong></p>
+        <p style="margin-top:4px">Contoh: <strong style="font-size:1.1rem;color:var(--color-secondary)">(D, 4)</strong> → Kolom D, Baris 4</p>
+      </div>
+      
+      <div style="margin-top:12px;padding:12px 16px;background:rgba(255,173,66,0.1);border-radius:12px;border:1px solid rgba(255,173,66,0.2)">
+        <p style="font-size:0.9rem"> <strong>Penting:</strong> Selalu tulis <strong>huruf (kolom) terlebih dahulu</strong>, baru <strong>angka (baris)</strong>. Jangan tertukar!</p>
+      </div>
+    </div>`;
+    }
+
+    // Materi Step 3: Cara Membaca Koordinat
+    function materiStep3() {
+      return `
+    <div class="card" style="margin-bottom:16px;padding:20px">
+      <p style="margin-bottom:16px">Ikuti langkah-langkah membaca koordinat berikut:</p>
+      
+      <div id="grid-materi3" style="display:flex;justify-content:center;margin:16px 0"></div>
+      
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px">
+        <div class="card" style="border-left:3px solid var(--color-primary);padding:12px 16px;animation:slideLeft 0.5s ease both">
+          <span class="badge badge-primary" style="margin-bottom:4px">Langkah 1</span>
+          <p>Lihat <strong>kolom (huruf)</strong> terlebih dahulu → <strong style="color:var(--color-primary)">D</strong></p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--color-secondary);padding:12px 16px;animation:slideLeft 0.7s ease both">
+          <span class="badge" style="background:rgba(139,112,232,0.12);color:var(--color-secondary)">Langkah 2</span>
+          <p>Lalu lihat <strong>baris (angka)</strong> → <strong style="color:var(--color-secondary)">4</strong></p>
+        </div>
+        <div class="card" style="border-left:3px solid var(--color-success);padding:12px 16px;animation:slideLeft 0.9s ease both">
+          <span class="badge badge-success">Langkah 3</span>
+          <p>Tulis koordinat → <strong style="font-size:1.2rem;color:var(--color-success)">(D, 4)</strong></p>
+        </div>
+      </div>
+      
+      ${tikaBubble('Ingat ya! Kolom (huruf) dulu, baru baris (angka)! ', 'pointing', 60)}
+      
+      <div style="margin-top:16px">
+        <p style="font-weight:600;margin-bottom:8px"> Contoh lain:</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <span class="badge badge-primary" style="font-size:0.95rem;padding:8px 16px">Titik di kolom B, baris 3 → (B, 3)</span>
+          <span class="badge badge-success" style="font-size:0.95rem;padding:8px 16px">Titik di kolom F, baris 1 → (F, 1)</span>
+          <span class="badge badge-warning" style="font-size:0.95rem;padding:8px 16px">Titik di kolom A, baris 5 → (A, 5)</span>
+        </div>
+      </div>
+    </div>`;
+    }
+
+    // Materi Step 4: Menentukan Koordinat (Interactive Quiz)
+    let materi4Questions = [];
+    let materi4Current = 0;
+    let materi4Answered = false;
+
+    function materiStep4() {
+      // Generate 3 random questions
+      materi4Questions = [];
+      materi4Current = 0;
+      materi4Answered = false;
+      for (let i = 0; i < 3; i++) {
+        const c = randomCoord();
+        // Generate 2 wrong answers
+        const wrongs = [];
+        while (wrongs.length < 2) {
+          const w = randomCoord();
+          if ((w.col !== c.col || w.row !== c.row) && !wrongs.find(x => x.col === w.col && x.row === w.row)) wrongs.push(w);
+        }
+        const opts = shuffle([c, ...wrongs]);
+        materi4Questions.push({ correct: c, options: opts });
+      }
+
+      return renderMateri4Question();
+    }
+
+    function renderMateri4Question() {
+      if (materi4Current >= materi4Questions.length) {
+        return `
+      <div class="card" style="text-align:center;padding:32px">
+        <span style="font-size:3rem"></span>
+        <h3 style="margin-top:12px;font-weight:700">Hebat! Kamu sudah bisa menentukan koordinat!</h3>
+        <p style="color:var(--text-secondary);margin-top:8px">Lanjut ke materi berikutnya ya!</p>
+      </div>`;
+      }
+
+      const q = materi4Questions[materi4Current];
+      return `
+    <div class="card" style="padding:20px">
+      <p style="font-weight:600;margin-bottom:12px">Soal ${materi4Current + 1}/3: Tentukan koordinat titik merah di bawah ini!</p>
+      <div id="grid-materi4" style="display:flex;justify-content:center;margin:12px 0"></div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+        ${q.options.map((o, i) => `
+          <button class="btn btn-secondary materi4-opt" onclick="checkMateri4('${o.col}',${o.row},${i})" id="m4opt${i}" style="min-width:100px;font-size:1rem;font-weight:600">
+            ${coordStr(o)}
+          </button>
+        `).join('')}
+      </div>
+      <div id="feedback-materi4" style="margin-top:12px"></div>
+    </div>`;
+    }
+
+    function postRenderMateri4() {
+      if (materi4Current >= materi4Questions.length) return;
+      const q = materi4Questions[materi4Current];
+      renderGrid('grid-materi4', {
+        cellSize: 46,
+        highlighted: [{ col: q.correct.col, row: q.correct.row, color: 'rgba(239,68,68,0.2)', label: 'A' }]
+      });
+    }
+
+    window.checkMateri4 = function (col, row, idx) {
+      if (materi4Answered) return;
+      materi4Answered = true;
+      const q = materi4Questions[materi4Current];
+      const correct = col === q.correct.col && row === q.correct.row;
+      const fb = document.getElementById('feedback-materi4');
+
+      // Highlight button
+      const btn = document.getElementById('m4opt' + idx);
+      if (correct) {
+        btn.style.background = 'rgba(34,181,115,0.2)';
+        btn.style.borderColor = 'var(--color-success)';
+        btn.style.color = 'var(--color-success)';
+        fb.innerHTML = `<div class="feedback feedback-correct"> Benar! Koordinatnya adalah <strong>${coordStr(q.correct)}</strong></div>`;
+      } else {
+        btn.style.background = 'rgba(239,68,68,0.15)';
+        btn.style.borderColor = 'var(--color-error)';
+        btn.style.color = 'var(--color-error)';
+        fb.innerHTML = `<div class="feedback feedback-wrong"> Kurang tepat. Jawaban yang benar adalah <strong>${coordStr(q.correct)}</strong>. Ingat: kolom (huruf) dulu, baru baris (angka)!</div>`;
+      }
+
+      setTimeout(() => {
+        materi4Current++;
+        materi4Answered = false;
+        const container = document.querySelector('.section-container');
+        if (container) {
+          const contentDiv = container.querySelector('[style*="slideUp"]') || container.children[3];
+          if (contentDiv) {
+            contentDiv.innerHTML = renderMateri4Question();
+            setTimeout(postRenderMateri4, 50);
+          }
+        }
+      }, 2000);
+    };
+
+    // Materi Step 5: Menentukan Posisi (Click on Grid)
+    let materi5Questions = [];
+    let materi5Current = 0;
+    let materi5Answered = false;
+
+    function materiStep5() {
+      materi5Questions = [];
+      materi5Current = 0;
+      materi5Answered = false;
+      const used = new Set();
+      for (let i = 0; i < 3; i++) {
+        let c;
+        do { c = randomCoord(); } while (used.has(c.col + c.row));
+        used.add(c.col + c.row);
+        materi5Questions.push(c);
+      }
+
+      return renderMateri5Question();
+    }
+
+    function renderMateri5Question() {
+      if (materi5Current >= materi5Questions.length) {
+        return `
+      <div class="card" style="text-align:center;padding:32px">
+        <span style="font-size:3rem"></span>
+        <h3 style="margin-top:12px;font-weight:700">Luar biasa! Kamu sudah bisa menentukan posisi dari koordinat!</h3>
+        <p style="color:var(--text-secondary);margin-top:8px">Materi selesai! Kembali ke dashboard atau lanjut ke latihan.</p>
+      </div>`;
+      }
+
+      const q = materi5Questions[materi5Current];
+      return `
+    <div class="card" style="padding:20px">
+      <p style="font-weight:600;margin-bottom:4px">Soal ${materi5Current + 1}/3</p>
+      <p style="margin-bottom:12px">Klik petak yang sesuai dengan koordinat <strong style="font-size:1.2rem;color:var(--color-primary)">${coordStr(q)}</strong></p>
+      <div id="grid-materi5" style="display:flex;justify-content:center;margin:12px 0"></div>
+      <div id="feedback-materi5" style="margin-top:12px"></div>
+    </div>`;
+    }
+
+    function postRenderMateri5() {
+      if (materi5Current >= materi5Questions.length) return;
+      renderGrid('grid-materi5', {
+        cellSize: 46,
+        interactive: true,
+        onClick: function (col, row) {
+          window.checkMateri5(col, parseInt(row));
+        }
+      });
+    }
+
+    window.checkMateri5 = function (col, row) {
+      if (materi5Answered) return;
+      materi5Answered = true;
+      const q = materi5Questions[materi5Current];
+      const correct = col === q.col && row === q.row;
+      const fb = document.getElementById('feedback-materi5');
+
+      if (correct) {
+        renderGrid('grid-materi5', {
+          cellSize: 46,
+          correct: { col, row },
+          highlighted: [{ col, row, color: 'rgba(34,181,115,0.3)', label: 'X' }]
+        });
+        fb.innerHTML = `<div class="feedback feedback-correct"> Benar! ${coordStr(q)} tepat di petak itu!</div>`;
+      } else {
+        renderGrid('grid-materi5', {
+          cellSize: 46,
+          wrong: [{ col, row }],
+          highlighted: [{ col: q.col, row: q.row, color: 'rgba(34,181,115,0.3)', label: 'X' }]
+        });
+        fb.innerHTML = `<div class="feedback feedback-wrong"> Kurang tepat. Posisi yang benar adalah petak yang ditandai hijau. Koordinat ${coordStr(q)} berarti kolom ${q.col}, baris ${q.row}.</div>`;
+      }
+
+      setTimeout(() => {
+        materi5Current++;
+        materi5Answered = false;
+        const container = document.querySelector('.section-container');
+        if (container) {
+          const contentDiv = container.querySelector('[style*="slideUp"]') || container.children[3];
+          if (contentDiv) {
+            contentDiv.innerHTML = renderMateri5Question();
+            setTimeout(postRenderMateri5, 50);
+          }
+        }
+      }, 2500);
+    };
+
+    // Post-render for materi steps that need grid initialization
+    function postRenderMateriGrids() {
+      const step = state.materiStep;
+      if (step === 2) {
+        renderGrid('grid-materi2', {
+          cellSize: 46,
+          highlighted: [{ col: 'D', row: 4, color: 'rgba(239,68,68,0.25)', label: 'A' }]
+        });
+      }
+      if (step === 3) {
+        renderGrid('grid-materi3', {
+          cellSize: 46,
+          highlighted: [{ col: 'D', row: 4, color: 'rgba(52,120,246,0.2)', label: 'B' }]
+        });
+      }
+    }
+
+    // Override renderMateri to add grid init
+    const _origRenderMateri = renderMateri;
+    renderMateri = function () {
+      _origRenderMateri();
+      setTimeout(() => {
+        postRenderMateriGrids();
+      }, 100);
+    };
+
+    // ============================================================
+    // SCREEN: LATIHAN
+    // ============================================================
+    function renderLatihan() {
+      if (!state.latihanLevel) {
+        renderLatihanSelect();
+      } else if (state.latihanCurrent < state.latihanQuestions.length) {
+        renderLatihanQuestion();
+      } else {
+        renderLatihanResults();
+      }
+    }
+
+    function renderLatihanSelect() {
+      const levels = [
+        { id: 'mudah', label: 'Mudah', stars: 1, desc: 'Grid sederhana, 5 soal', color: 'var(--color-success)', gridInfo: 'Kolom A-E, Baris 1-4' },
+        { id: 'sedang', label: 'Sedang', stars: 2, desc: 'Variasi koordinat, 7 soal', color: 'var(--color-accent)', gridInfo: 'Kolom A-F, Baris 1-5' },
+        { id: 'sulit', label: 'Sulit', stars: 3, desc: 'Tantangan kombinasi, 10 soal', color: 'var(--color-error)', gridInfo: 'Kolom A-H, Baris 1-5' },
+      ];
+
+      const app = $('app');
+      app.innerHTML = `
+  <div class="section-container">
+    <div style="text-align:center;margin-bottom:24px">
+      <h2 class="section-title"> Latihan Koordinat</h2>
+      <p class="section-subtitle">Pilih tingkat kesulitan</p>
+    </div>
+    
+    ${tikaBubble('Pilih level yang kamu mau! Semakin sulit, semakin menantang! ', 'happy', 60)}
+    
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:16px">
+      ${levels.map((l, i) => {
+        const best = state.latihanScores[l.id];
+        return `
+        <div class="card card-interactive" style="text-align:center;border-top:3px solid ${l.color};animation:slideUp ${0.3 + i * 0.15}s ease both" onclick="startLatihan('${l.id}',${l.id === 'mudah' ? 5 : l.id === 'sedang' ? 7 : 10},${l.id === 'mudah' ? 4 : l.id === 'sedang' ? 5 : 7},${l.id === 'mudah' ? 3 : l.id === 'sedang' ? 4 : 4})">
+          <div style="font-size:2rem;margin-bottom:8px">${starsHTML(l.stars, '1.8rem')}</div>
+          <h3 style="font-weight:700;font-size:1.15rem">${l.label}</h3>
+          <p style="color:var(--text-secondary);font-size:0.88rem;margin:8px 0">${l.desc}</p>
+          <span class="badge" style="background:rgba(0,0,0,0.05);font-size:0.8rem">${l.gridInfo}</span>
+          ${best !== undefined ? `<p style="margin-top:8px;font-size:0.85rem;color:var(--color-success)"> Skor terbaik: ${best.score}/${best.total * 10} ${starsHTML(best.stars, '1rem')}</p>` : ''}
+          <button class="btn btn-primary btn-sm" style="margin-top:12px">Mulai →</button>
+        </div>`;
+      }).join('')}
+    </div>
+    
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="navigateTo('materi')">← Materi Pembelajaran</button>
+      <button class="btn btn-primary" onclick="navigateTo('game')">Lanjut ke Game →</button>
+    </div>
+  </div>`;
+    }
+
+    window.startLatihan = function (level, count, maxCol, maxRow) {
+      state.latihanLevel = level;
+      state.latihanCurrent = 0;
+      state.latihanScore = 0;
+      state.latihanResults = [];
+      state.latihanQuestions = generateLatihanQuestions(count, maxCol, maxRow);
+      renderLatihan();
+    };
+
+    function generateLatihanQuestions(count, maxCol, maxRow) {
+      const questions = [];
+      const usedCoords = new Set();
+
+      for (let i = 0; i < count; i++) {
+        const type = i % 3; // Rotate through types: 0=identify, 1=click, 2=pick
+        let coord;
+        do { coord = { col: COLS[randomInt(0, maxCol)], row: ROWS[randomInt(0, maxRow)] }; }
+        while (usedCoords.has(coord.col + coord.row));
+        usedCoords.add(coord.col + coord.row);
+
+        if (type === 0) {
+          // Type: Tentukan Koordinat (multiple choice)
+          const wrongs = [];
+          while (wrongs.length < 2) {
+            const w = { col: COLS[randomInt(0, maxCol)], row: ROWS[randomInt(0, maxRow)] };
+            if ((w.col !== coord.col || w.row !== coord.row) && !wrongs.find(x => x.col === w.col && x.row === w.row)) wrongs.push(w);
+          }
+          questions.push({ type: 'identify', coord, options: shuffle([coord, ...wrongs]), maxCol, maxRow });
+        } else if (type === 1) {
+          // Type: Tentukan Posisi (click on grid)
+          questions.push({ type: 'click', coord, maxCol, maxRow });
+        } else {
+          // Type: Pilih Titik (pick the correct one from multiple highlighted)
+          const others = [];
+          while (others.length < 2) {
+            const w = { col: COLS[randomInt(0, maxCol)], row: ROWS[randomInt(0, maxRow)] };
+            if ((w.col !== coord.col || w.row !== coord.row) && !others.find(x => x.col === w.col && x.row === w.row)) others.push(w);
+          }
+          questions.push({ type: 'pick', coord, distractors: others, maxCol, maxRow });
+        }
+      }
+      return shuffle(questions);
+    }
+
+    let latihanAnswered = false;
+    function renderLatihanQuestion() {
+      latihanAnswered = false;
+      const q = state.latihanQuestions[state.latihanCurrent];
+      const total = state.latihanQuestions.length;
+      const pct = Math.round((state.latihanCurrent / total) * 100);
+
+      const app = $('app');
+      let questionHTML = '';
+
+      if (q.type === 'identify') {
+        questionHTML = `
+      <p style="font-weight:600;margin-bottom:12px">Tentukan koordinat titik merah pada grid:</p>
+      <div id="grid-latihan" style="display:flex;justify-content:center;margin:12px 0"></div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+        ${q.options.map((o, i) => `
+          <button class="btn btn-secondary lat-opt" id="latopt${i}" onclick="answerLatihan('identify','${o.col}',${o.row},${i})" style="min-width:100px;font-size:1rem;font-weight:600">
+            ${coordStr(o)}
+          </button>
+        `).join('')}
+      </div>`;
+      } else if (q.type === 'click') {
+        questionHTML = `
+      <p style="font-weight:600;margin-bottom:12px">Klik petak yang sesuai dengan koordinat <strong style="font-size:1.2rem;color:var(--color-primary)">${coordStr(q.coord)}</strong></p>
+      <div id="grid-latihan" style="display:flex;justify-content:center;margin:12px 0"></div>`;
+      } else {
+        questionHTML = `
+      <p style="font-weight:600;margin-bottom:12px">Titik mana yang berada di koordinat <strong style="font-size:1.2rem;color:var(--color-primary)">${coordStr(q.coord)}</strong>? Klik titik yang benar!</p>
+      <div id="grid-latihan" style="display:flex;justify-content:center;margin:12px 0"></div>`;
+      }
+
+      app.innerHTML = `
+  <div class="section-container">
+    <!-- Progress -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span style="font-weight:600">Soal ${state.latihanCurrent + 1}/${total}</span>
+      <span style="font-weight:600;color:var(--color-primary)">Skor: ${state.latihanScore}</span>
+    </div>
+    <div class="progress-bar-container" style="margin-bottom:20px">
+      <div class="progress-bar-fill" style="width:${pct}%"></div>
+    </div>
+    
+    <div class="card" style="padding:20px;animation:slideUp 0.3s ease">
+      <span class="badge badge-${state.latihanLevel === 'mudah' ? 'success' : state.latihanLevel === 'sedang' ? 'warning' : 'error'}" style="margin-bottom:12px">
+        ${state.latihanLevel === 'mudah' ? '⭐ Mudah' : state.latihanLevel === 'sedang' ? '⭐⭐ Sedang' : '⭐⭐⭐ Sulit'}
+      </span>
+      ${questionHTML}
+      <div id="feedback-latihan" style="margin-top:12px"></div>
+    </div>
+    
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="state.latihanLevel=null;renderLatihan()">← Ganti Level</button>
+      <button class="btn btn-outline" onclick="skipLatihanQuestion()">Lewati Soal →</button>
+    </div>
+  </div>`;
+
+      // Render grid
+      setTimeout(() => {
+        const q = state.latihanQuestions[state.latihanCurrent];
+        const cols = COLS.slice(0, q.maxCol + 1);
+        const rows = [...ROWS].slice(0, q.maxRow + 1);
+
+        if (q.type === 'identify') {
+          renderGrid('grid-latihan', {
+            cellSize: 44,
+            cols: cols,
+            rows: [...rows].reverse(),
+            highlighted: [{ col: q.coord.col, row: q.coord.row, color: 'rgba(239,68,68,0.25)', label: 'A' }]
+          });
+        } else if (q.type === 'click') {
+          renderGrid('grid-latihan', {
+            cellSize: 44,
+            cols: cols,
+            rows: [...rows].reverse(),
+            interactive: true,
+            onClick: function (col, row) { window.answerLatihan('click', col, parseInt(row), -1); }
+          });
+        } else {
+          const all = [q.coord, ...q.distractors];
+          const labels = ['A', 'B', 'C'];
+          const highlighted = all.map((c, i) => ({ col: c.col, row: c.row, color: i === 0 ? 'rgba(239,68,68,0.2)' : i === 1 ? 'rgba(52,120,246,0.2)' : 'rgba(255,173,66,0.2)', label: labels[i] }));
+          renderGrid('grid-latihan', {
+            cellSize: 44,
+            cols: cols,
+            rows: [...rows].reverse(),
+            interactive: true,
+            highlighted: shuffle(highlighted),
+            onClick: function (col, row) { window.answerLatihan('pick', col, parseInt(row), -1); }
+          });
+        }
+      }, 100);
+    }
+
+    window.answerLatihan = function (type, col, row, idx) {
+      if (latihanAnswered) return;
+      latihanAnswered = true;
+
+      const q = state.latihanQuestions[state.latihanCurrent];
+      const correct = col === q.coord.col && row === q.coord.row;
+      const fb = document.getElementById('feedback-latihan');
+
+      if (correct) {
+        state.latihanScore += 10;
+        state.latihanResults.push({ question: state.latihanCurrent, correct: true });
+        fb.innerHTML = `<div class="feedback feedback-correct"> <strong>Benar!</strong> Koordinat ${coordStr(q.coord)} tepat! +10 poin</div>`;
+        if (idx >= 0) {
+          const btn = document.getElementById('latopt' + idx);
+          if (btn) { btn.style.background = 'rgba(34,181,115,0.2)'; btn.style.borderColor = 'var(--color-success)'; }
+        }
+      } else {
+        state.latihanResults.push({ question: state.latihanCurrent, correct: false });
+        fb.innerHTML = `<div class="feedback feedback-wrong"> <strong>Kurang tepat.</strong> Jawaban yang benar: <strong>${coordStr(q.coord)}</strong> (Kolom ${q.coord.col}, Baris ${q.coord.row})</div>`;
+        if (idx >= 0) {
+          const btn = document.getElementById('latopt' + idx);
+          if (btn) { btn.style.background = 'rgba(239,68,68,0.15)'; btn.style.borderColor = 'var(--color-error)'; }
+        }
+      }
+
+      setTimeout(() => {
+        state.latihanCurrent++;
+        renderLatihan();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 2000);
+    };
+
+    function renderLatihanResults() {
+      const total = state.latihanQuestions.length;
+      const correctCount = state.latihanResults.filter(r => r.correct).length;
+      const pct = Math.round((correctCount / total) * 100);
+      const stars = getStars(pct);
+
+      // Save best score
+      const prev = state.latihanScores[state.latihanLevel];
+      if (!prev || state.latihanScore > prev.score) {
+        state.latihanScores[state.latihanLevel] = { score: state.latihanScore, total, stars };
+      }
+      markComplete('latihan');
+
+      if (stars === 3) fireConfetti();
+
+      const app = $('app');
+      app.innerHTML = `
+  <div class="section-container" style="text-align:center">
+    <div style="animation:scaleIn 0.5s ease">
+      <span style="font-size:3rem">${stars === 3 ? '' : stars === 2 ? '' : ''}</span>
+      <h2 class="section-title" style="margin-top:12px">Latihan Selesai!</h2>
+    </div>
+    
+    <div class="card" style="margin:24px auto;max-width:400px;padding:24px">
+      <div style="font-size:2rem;margin-bottom:12px">${starsHTML(stars, '2rem')}</div>
+      <h3 style="font-size:2rem;font-weight:800;color:var(--color-primary)">${state.latihanScore}/${total * 10}</h3>
+      <p style="color:var(--text-secondary);margin-top:4px">${correctCount} dari ${total} soal benar (${pct}%)</p>
+      
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+        ${state.latihanResults.map((r, i) => `<span style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;background:${r.correct ? 'rgba(34,181,115,0.15)' : 'rgba(239,68,68,0.15)'};color:${r.correct ? 'var(--color-success)' : 'var(--color-error)'}">${i + 1}</span>`).join('')}
+      </div>
+    </div>
+    
+    ${tikaBubble(stars === 3 ? 'Sempurna! Kamu luar biasa! ' : 'Bagus! Terus berlatih ya! ', stars === 3 ? 'celebrating' : 'happy', 60)}
+    
+    <div class="nav-buttons" style="margin-top:20px">
+      <button class="btn btn-secondary" onclick="state.latihanLevel=null;renderLatihan()">← Pilih Level Latihan</button>
+      <button class="btn btn-primary" onclick="state.gameStarted=false;navigateTo('game')">Lanjut: Game Cari Titikku! →</button>
+    </div>
+  </div>`;
+    }
+
+    // ============================================================
+    // SCREEN: GAME "CARI TITIKKU!"
+    // ============================================================
+    function renderGame() {
+      if (!state.gameStarted) {
+        renderGameIntro();
+      } else if (state.gameMission < state.gameMissions.length) {
+        renderGameMission();
+      } else {
+        renderGameResults();
+      }
+    }
+
+    function renderGameIntro() {
+      const app = $('app');
+      app.innerHTML = `
+  <div class="section-container" style="text-align:center">
+    <div style="animation:scaleIn 0.5s ease">
+      <span style="font-size:3.5rem"></span>
+      <h2 class="section-title gradient-text" style="margin-top:12px;font-size:2rem">Game Cari Titikku!</h2>
+    </div>
+    
+    ${tikaBubble('Ayo jelajahi peta dan temukan semua titik koordinat bersamaku! ', 'waving', 80)}
+    
+    <div class="card" style="text-align:left;margin:20px 0;padding:20px">
+      <h4 style="font-weight:700;margin-bottom:12px"> Petunjuk Permainan:</h4>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:10px">
+        <li> Tika memiliki <strong>12 misi</strong> untuk menemukan lokasi di peta</li>
+        <li> Setiap misi, kamu akan diberi <strong>koordinat target</strong></li>
+        <li> <strong>Klik petak yang tepat</strong> pada grid untuk menyelesaikan misi</li>
+        <li> Jawaban benar = <strong>+10 poin</strong></li>
+        <li> Jawaban salah = <strong>petunjuk tambahan</strong> (3 kesempatan per misi)</li>
+        <li> Kumpulkan skor tertinggi untuk mendapat lencana!</li>
+      </ul>
+    </div>
+    
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="navigateTo('latihan')">← Latihan Koordinat</button>
+      <button class="btn btn-primary" onclick="startGame()">Mulai Petualangan </button>
+    </div>
+  </div>`;
+    }
+
+    window.startGame = function () {
+      state.gameStarted = true;
+      state.gameMission = 0;
+      state.gameScore = 0;
+      state.gameAttempts = 3;
+      state.gameFoundCells = [];
+
+      // Generate 12 unique missions
+      const used = new Set();
+      state.gameMissions = [];
+      const stories = [
+        'Tika mencari harta karun di koordinat',
+        'Kompas Tika menunjuk ke koordinat',
+        'Pesan rahasia mengarah ke koordinat',
+        'Tika harus menyelamatkan teman di koordinat',
+        'Peta menunjukkan markas di koordinat',
+        'Tika menemukan jejak di koordinat',
+        'Sinyal darurat berasal dari koordinat',
+        'Kunci tersembunyi ada di koordinat',
+        'Tika harus mengumpulkan bintang di koordinat',
+        'Portal ajaib terbuka di koordinat',
+        'Tika menemukan petunjuk baru di koordinat',
+        'Tujuan akhir petualangan di koordinat',
+      ];
+
+      for (let i = 0; i < 12; i++) {
+        let c;
+        do { c = randomCoord(); } while (used.has(c.col + c.row));
+        used.add(c.col + c.row);
+        state.gameMissions.push({ coord: c, story: stories[i] });
+      }
+
+      renderGame();
+    };
+
+    let gameAnswered = false;
+    function renderGameMission() {
+      gameAnswered = false;
+      state.gameAttempts = 3;
+      const mission = state.gameMissions[state.gameMission];
+      const missionNum = state.gameMission + 1;
+      const pct = Math.round((state.gameMission / 12) * 100);
+
+      const app = $('app');
+      app.innerHTML = `
+  <div class="section-container">
+    <!-- Progress bar -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span style="font-weight:600"> Misi ${missionNum}/12</span>
+      <span style="font-weight:700;color:var(--color-primary)">Skor: ${state.gameScore}</span>
+    </div>
+    <div class="progress-bar-container" style="margin-bottom:16px">
+      <div class="progress-bar-fill" style="width:${pct}%;background:linear-gradient(90deg,var(--color-success),var(--color-primary))"></div>
+    </div>
+    
+    <!-- Mission story -->
+    <div class="card" style="padding:16px 20px;margin-bottom:16px;border-left:3px solid var(--color-accent);animation:slideLeft 0.3s ease">
+      <p style="font-weight:500"> ${mission.story} <strong style="font-size:1.15rem;color:var(--color-primary)">${coordStr(mission.coord)}</strong>!</p>
+      <p style="font-size:0.88rem;color:var(--text-secondary);margin-top:4px">Klik petak yang benar pada grid di bawah.</p>
+      <p style="font-size:0.85rem;margin-top:4px" id="game-attempts">Kesempatan: <span id="attempts-count">3</span> / 3</p>
+    </div>
+    
+    <!-- Grid -->
+    <div id="grid-game" style="display:flex;justify-content:center;margin:16px 0"></div>
+    
+    <!-- Feedback -->
+    <div id="feedback-game" style="margin-top:12px"></div>
+    
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="state.gameStarted=false;renderGame()">← Keluar dari Game</button>
+      <button class="btn btn-outline" onclick="skipGameMission()">Lewati Misi →</button>
+    </div>
+  </div>`;
+
+      setTimeout(renderGameGrid, 100);
+    }
+
+    function renderGameGrid() {
+      const mission = state.gameMissions[state.gameMission];
+      renderGrid('grid-game', {
+        cellSize: 46,
+        interactive: !gameAnswered,
+        highlighted: state.gameFoundCells.map(c => ({ col: c.col, row: c.row, color: 'rgba(34,181,115,0.25)', label: 'X' })),
+        onClick: function (col, row) { window.handleGameClick(col, parseInt(row)); }
+      });
+    }
+
+    window.handleGameClick = function (col, row) {
+      if (gameAnswered) return;
+      const mission = state.gameMissions[state.gameMission];
+      const correct = col === mission.coord.col && row === mission.coord.row;
+      const fb = document.getElementById('feedback-game');
+
+      if (correct) {
+        gameAnswered = true;
+        state.gameScore += 10;
+        state.gameFoundCells.push(mission.coord);
+
+        // Show correct on grid
+        renderGrid('grid-game', {
+          cellSize: 46,
+          highlighted: [...state.gameFoundCells.map(c => ({ col: c.col, row: c.row, color: 'rgba(34,181,115,0.25)', label: 'X' }))],
+          correct: { col, row }
+        });
+
+        fb.innerHTML = `<div class="feedback feedback-correct"> <strong>Misi Selesai!</strong> +10 poin! ${coordStr(mission.coord)} ditemukan!</div>`;
+
+        setTimeout(() => {
+          state.gameMission++;
+          renderGame();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }, 1800);
+      } else {
+        state.gameAttempts--;
+        const ac = document.getElementById('attempts-count');
+        if (ac) ac.textContent = state.gameAttempts;
+
+        // Update hearts display
+        const ha = document.getElementById('game-attempts');
+        if (ha) ha.innerHTML = `Kesempatan: <span id="attempts-count">${state.gameAttempts}</span> / 3`;
+
+        if (state.gameAttempts <= 0) {
+          // No more attempts
+          gameAnswered = true;
+          renderGrid('grid-game', {
+            cellSize: 46,
+            highlighted: [...state.gameFoundCells.map(c => ({ col: c.col, row: c.row, color: 'rgba(34,181,115,0.25)', label: 'X' })),
+            { col: mission.coord.col, row: mission.coord.row, color: 'rgba(52,120,246,0.3)', label: 'X' }],
+            wrong: [{ col, row }]
+          });
+          fb.innerHTML = `<div class="feedback feedback-wrong"> Kesempatan habis. Posisi yang benar: <strong>${coordStr(mission.coord)}</strong> (Kolom ${mission.coord.col}, Baris ${mission.coord.row})</div>`;
+          setTimeout(() => { state.gameMission++; renderGame(); window.scrollTo({ top: 0, behavior: 'smooth' }); }, 2500);
+        } else if (state.gameAttempts === 2) {
+          fb.innerHTML = `<div class="feedback feedback-info"> Petunjuk: Coba lihat <strong>kolomnya</strong>! Kolom ${mission.coord.col} ada di sumbu horizontal (bawah).</div>`;
+          // Flash wrong cell
+          renderGrid('grid-game', {
+            cellSize: 46, interactive: true,
+            highlighted: state.gameFoundCells.map(c => ({ col: c.col, row: c.row, color: 'rgba(34,181,115,0.25)', label: 'X' })),
+            wrong: [{ col, row }],
+            onClick: function (col, row) { window.handleGameClick(col, parseInt(row)); }
+          });
+          setTimeout(() => { if (!gameAnswered) renderGameGrid(); }, 1000);
+        } else {
+          fb.innerHTML = `<div class="feedback feedback-info"> Petunjuk: <strong>Baris ${mission.coord.row}</strong> ada di sumbu vertikal (kiri). Coba lagi!</div>`;
+          renderGrid('grid-game', {
+            cellSize: 46, interactive: true,
+            highlighted: state.gameFoundCells.map(c => ({ col: c.col, row: c.row, color: 'rgba(34,181,115,0.25)', label: 'X' })),
+            wrong: [{ col, row }],
+            onClick: function (col, row) { window.handleGameClick(col, parseInt(row)); }
+          });
+          setTimeout(() => { if (!gameAnswered) renderGameGrid(); }, 1000);
+        }
+      }
+    };
+
+    function renderGameResults() {
+      const maxScore = 120;
+      const pct = Math.round((state.gameScore / maxScore) * 100);
+      const stars = getStars(pct);
+      const gotBadge = state.gameScore >= 80;
+
+      if (state.gameScore > state.bestGameScore) {
+        state.bestGameScore = state.gameScore;
+      }
+      markComplete('game');
+      if (stars >= 2) fireConfetti();
+
+      const app = $('app');
+      app.innerHTML = `
+  <div class="section-container" style="text-align:center">
+    <div style="animation:scaleIn 0.5s ease">
+      <span style="font-size:4rem">${gotBadge ? '' : ''}</span>
+      <h2 class="section-title" style="margin-top:12px">Petualangan Selesai!</h2>
+    </div>
+    
+    <div class="card" style="margin:24px auto;max-width:400px;padding:24px">
+      <div style="font-size:2rem;margin-bottom:12px">${starsHTML(stars, '2rem')}</div>
+      <h3 style="font-size:2.2rem;font-weight:800;color:var(--color-primary)">${state.gameScore}/${maxScore}</h3>
+      <p style="color:var(--text-secondary);margin-top:4px">${Math.round(state.gameScore / 10)} dari 12 misi sempurna</p>
+      
+      ${gotBadge ? `
+        <div style="margin-top:16px;padding:12px;background:linear-gradient(135deg,rgba(255,173,66,0.1),rgba(52,120,246,0.1));border-radius:12px;border:1px solid var(--color-accent)">
+          <span style="font-size:1.5rem"></span>
+          <p style="font-weight:700;color:var(--color-accent)">Penjelajah Koordinat!</p>
+          <p style="font-size:0.85rem;color:var(--text-secondary)">Lencana spesial untukmu!</p>
+        </div>` : ''}
+    </div>
+    
+    ${tikaBubble(gotBadge ? 'Luar biasa! Kamu benar-benar penjelajah handal! ' : 'Petualangan yang seru! Ayo coba lagi untuk skor lebih tinggi! ', gotBadge ? 'celebrating' : 'happy', 60)}
+    
+    <div class="nav-buttons" style="margin-top:20px">
+      <button class="btn btn-secondary" onclick="state.gameStarted=false;renderGame()">← Main Lagi</button>
+      <button class="btn btn-primary" onclick="state.kuisStarted=false;navigateTo('kuis')">Lanjut: Kuis Evaluasi →</button>
+    </div>
+  </div>`;
+    }
+
+    // ============================================================
+    // SCREEN: KUIS EVALUASI
+    // ============================================================
+    function renderKuis() {
+      if (!state.kuisStarted) {
+        renderKuisIntro();
+      } else if (state.kuisCurrent < state.kuisQuestions.length) {
+        renderKuisQuestion();
+      } else {
+        renderKuisResults();
+      }
+    }
+
+    function renderKuisIntro() {
+      const app = $('app');
+      app.innerHTML = `
+  <div class="section-container" style="text-align:center">
+    <div style="animation:scaleIn 0.5s ease">
+      <span style="font-size:3.5rem"></span>
+      <h2 class="section-title" style="margin-top:12px">Kuis Evaluasi</h2>
+      <p class="section-subtitle">Uji pemahamanmu tentang titik koordinat!</p>
+    </div>
+    
+    <div class="card" style="text-align:left;margin:20px 0;padding:20px">
+      <h4 style="font-weight:700;margin-bottom:12px"> Aturan Kuis:</h4>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:8px">
+        <li> <strong>10 soal</strong> pilihan ganda (A, B, C, D)</li>
+        <li> Setiap soal bernilai <strong>10 poin</strong></li>
+        <li> Nilai minimal <strong>70</strong> untuk <strong>LULUS</strong></li>
+        <li>⏱ Waktu santai — tidak ada batas waktu ketat</li>
+        <li> Gunakan <strong>Papan Coretan</strong> jika perlu</li>
+      </ul>
+    </div>
+    
+    ${tikaBubble('Kamu pasti bisa! Semangat! ', 'happy', 60)}
+    
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="navigateTo('game')">← Game Cari Titikku!</button>
+      <button class="btn btn-primary" onclick="startKuis()">Mulai Kuis </button>
+    </div>
+  </div>`;
+    }
+
+    function generateKuisQuestions() {
+      const bank = [];
+
+      // Type 1-3: Determine coordinate from grid (3 questions)
+      for (let i = 0; i < 5; i++) {
+        const c = randomCoord();
+        const wrongs = [];
+        while (wrongs.length < 3) {
+          const w = randomCoord();
+          if ((w.col !== c.col || w.row !== c.row) && !wrongs.find(x => x.col === w.col && x.row === w.row)) wrongs.push(w);
+        }
+        const opts = shuffle([c, ...wrongs]);
+        bank.push({
+          type: 'grid-identify',
+          question: `Perhatikan titik pada grid. Tentukan koordinat titik tersebut!`,
+          gridPoint: c,
+          options: opts.map(o => coordStr(o)),
+          correct: opts.findIndex(o => o.col === c.col && o.row === c.row),
+          explanation: `Titik berada di kolom ${c.col} dan baris ${c.row}, sehingga koordinatnya adalah ${coordStr(c)}.`
+        });
+      }
+
+      // Type 4-5: Conceptual about rows and columns
+      bank.push({
+        type: 'text',
+        question: 'Kolom pada sistem berpetak ditandai dengan...',
+        options: ['Angka 1-5', 'Huruf A-H', 'Simbol ', 'Warna'],
+        correct: 1,
+        explanation: 'Kolom pada sistem berpetak ditandai dengan huruf A-H pada sumbu horizontal.'
+      });
+      bank.push({
+        type: 'text',
+        question: 'Baris pada sistem berpetak ditandai dengan...',
+        options: ['Huruf A-H', 'Simbol ◆', 'Angka 1-5', 'Warna merah-biru'],
+        correct: 2,
+        explanation: 'Baris pada sistem berpetak ditandai dengan angka 1-5 pada sumbu vertikal.'
+      });
+      bank.push({
+        type: 'text',
+        question: 'Cara menulis koordinat yang benar adalah...',
+        options: ['(Baris, Kolom)', '(Kolom, Baris)', '[Kolom; Baris]', '{Baris-Kolom}'],
+        correct: 1,
+        explanation: 'Koordinat ditulis sebagai (Kolom, Baris) = (Huruf, Angka).'
+      });
+      bank.push({
+        type: 'text',
+        question: 'Koordinat (C, 2) artinya...',
+        options: ['Baris C, Kolom 2', 'Kolom C, Baris 2', 'Kolom 2, Baris C', 'Baris 2, Kolom C'],
+        correct: 1,
+        explanation: '(C, 2) berarti Kolom C (huruf pertama) dan Baris 2 (angka kedua).'
+      });
+      bank.push({
+        type: 'text',
+        question: 'Jika sebuah titik berada di kolom E dan baris 3, koordinatnya ditulis sebagai...',
+        options: ['(3, E)', '(E, 3)', '(E-3)', '[3, E]'],
+        correct: 1,
+        explanation: 'Kolom (huruf) ditulis terlebih dahulu, lalu baris (angka): (E, 3).'
+      });
+
+      // Type: Which statement is correct
+      bank.push({
+        type: 'text',
+        question: 'Manakah pernyataan yang BENAR tentang sistem koordinat berpetak?',
+        options: [
+          'Kolom menggunakan angka dan baris menggunakan huruf',
+          'Koordinat ditulis dengan angka terlebih dahulu',
+          'Kolom menggunakan huruf (horizontal) dan baris menggunakan angka (vertikal)',
+          'Baris dan kolom menggunakan angka semua'
+        ],
+        correct: 2,
+        explanation: 'Kolom menggunakan huruf A-H pada sumbu horizontal, baris menggunakan angka 1-5 pada sumbu vertikal.'
+      });
+
+      // Type: Grid-based position questions
+      for (let i = 0; i < 5; i++) {
+        const c = randomCoord();
+        bank.push({
+          type: 'grid-position',
+          question: `Titik koordinat ${coordStr(c)} berada di posisi...`,
+          gridPoint: c,
+          options: [
+            `Kolom ${c.col}, Baris ${c.row}`,
+            `Baris ${c.col}, Kolom ${c.row}`,
+            `Kolom ${COLS[(COLS.indexOf(c.col) + 1) % 8]}, Baris ${c.row}`,
+            `Kolom ${c.col}, Baris ${c.row === 5 ? 1 : c.row + 1}`
+          ],
+          correct: 0,
+          explanation: `${coordStr(c)} berarti Kolom ${c.col} dan Baris ${c.row}.`
+        });
+      }
+
+      // Shuffle and pick 10
+      return shuffle(bank).slice(0, 10);
+    }
+
+    window.startKuis = function () {
+      state.kuisStarted = true;
+      state.kuisCurrent = 0;
+      state.kuisScore = 0;
+      state.kuisAnswers = [];
+      state.kuisStartTime = Date.now();
+      state.kuisQuestions = generateKuisQuestions();
+      renderKuis();
+    };
+
+    let kuisAnswered = false;
+    function renderKuisQuestion() {
+      kuisAnswered = false;
+      const q = state.kuisQuestions[state.kuisCurrent];
+      const pct = Math.round((state.kuisCurrent / 10) * 100);
+      const elapsed = Math.floor((Date.now() - state.kuisStartTime) / 1000);
+      const mins = Math.floor(elapsed / 60);
+      const secs = elapsed % 60;
+
+      const labels = ['A', 'B', 'C', 'D'];
+
+      const app = $('app');
+      app.innerHTML = `
+  <div class="section-container">
+    <!-- Header -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+      <span style="font-weight:600"> Soal ${state.kuisCurrent + 1}/10</span>
+      <div style="display:flex;gap:12px;align-items:center">
+        <span style="font-size:0.85rem;color:var(--text-secondary)">⏱ ${mins}:${secs.toString().padStart(2, '0')}</span>
+        <button class="btn btn-sm btn-secondary" onclick="openScratchpad()"> Coretan</button>
+      </div>
+    </div>
+    <div class="progress-bar-container" style="margin-bottom:20px">
+      <div class="progress-bar-fill" style="width:${pct}%"></div>
+    </div>
+    
+    <!-- Question Card -->
+    <div class="card" style="padding:24px;animation:slideUp 0.3s ease">
+      <h3 style="font-weight:600;font-size:1.05rem;margin-bottom:16px">${q.question}</h3>
+      
+      ${q.type === 'grid-identify' ? `<div id="grid-kuis" style="display:flex;justify-content:center;margin:12px 0 20px"></div>` : ''}
+      ${q.type === 'grid-position' ? `<div id="grid-kuis" style="display:flex;justify-content:center;margin:12px 0 20px"></div>` : ''}
+      
+      <!-- Options -->
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${q.options.map((opt, i) => `
+          <button class="btn btn-secondary kuis-opt" id="kuisopt${i}" onclick="answerKuis(${i})" 
+                  style="text-align:left;justify-content:flex-start;padding:14px 20px;border-radius:12px;font-weight:500;width:100%">
+            <span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--color-primary);color:white;font-weight:700;font-size:0.85rem;margin-right:12px;flex-shrink:0">${labels[i]}</span>
+            ${opt}
+          </button>
+        `).join('')}
+      </div>
+      
+      <div id="feedback-kuis" style="margin-top:16px"></div>
+    </div>
+    
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" onclick="state.kuisStarted=false;renderKuis()">← Batalkan Kuis</button>
+      <button class="btn btn-outline" onclick="nextKuisQuestion()">Lewati Soal →</button>
+    </div>
+  </div>`;
+
+      // Render grid if needed
+      setTimeout(() => {
+        if (q.gridPoint) {
+          renderGrid('grid-kuis', {
+            cellSize: 42,
+            highlighted: q.type === 'grid-identify' ? [{ col: q.gridPoint.col, row: q.gridPoint.row, color: 'rgba(239,68,68,0.25)', label: 'A' }] : [{ col: q.gridPoint.col, row: q.gridPoint.row, color: 'rgba(52,120,246,0.2)', label: 'B' }]
+          });
+        }
+      }, 100);
+    }
+
+    window.answerKuis = function (idx) {
+      if (kuisAnswered) return;
+      kuisAnswered = true;
+
+      const q = state.kuisQuestions[state.kuisCurrent];
+      const correct = idx === q.correct;
+
+      if (correct) state.kuisScore += 10;
+      state.kuisAnswers.push({ question: state.kuisCurrent, selected: idx, correct: q.correct, isCorrect: correct });
+
+      // Highlight buttons
+      const btns = document.querySelectorAll('.kuis-opt');
+      btns.forEach((btn, i) => {
+        btn.style.pointerEvents = 'none';
+        if (i === q.correct) {
+          btn.style.background = 'rgba(34,181,115,0.15)';
+          btn.style.borderColor = 'var(--color-success)';
+          btn.style.color = 'var(--color-success)';
+        } else if (i === idx && !correct) {
+          btn.style.background = 'rgba(239,68,68,0.15)';
+          btn.style.borderColor = 'var(--color-error)';
+          btn.style.color = 'var(--color-error)';
+        }
+      });
+
+      const fb = document.getElementById('feedback-kuis');
+      if (correct) {
+        fb.innerHTML = `<div class="feedback feedback-correct"> <strong>Benar!</strong> ${q.explanation}</div>`;
+      } else {
+        fb.innerHTML = `<div class="feedback feedback-wrong"> <strong>Kurang tepat.</strong> ${q.explanation}</div>`;
+      }
+
+      // Show next button
+      fb.innerHTML += `<button class="btn btn-primary" onclick="nextKuisQuestion()" style="margin-top:12px;width:100%">
+    ${state.kuisCurrent < 9 ? 'Soal Berikutnya →' : 'Lihat Hasil '}
+  </button>`;
+    };
+
+    window.nextKuisQuestion = function () {
+      state.kuisCurrent++;
+      renderKuis();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function renderKuisResults() {
+      const passed = state.kuisScore >= 70;
+      const correctCount = state.kuisAnswers.filter(a => a.isCorrect).length;
+
+      markComplete('kuis');
+      if (passed) fireConfetti();
+
+      const labels = ['A', 'B', 'C', 'D'];
+
+      const app = $('app');
+      app.innerHTML = `
+  <div class="section-container" style="text-align:center">
+    <div style="animation:scaleIn 0.5s ease">
+      <span style="font-size:4rem">${passed ? '' : ''}</span>
+      <h2 class="section-title" style="margin-top:12px">${passed ? 'LULUS!' : 'Belum Tuntas'}</h2>
+    </div>
+    
+    <div class="card" style="margin:24px auto;max-width:420px;padding:24px">
+      <h3 style="font-size:2.5rem;font-weight:800;color:${passed ? 'var(--color-success)' : 'var(--color-error)'}">${state.kuisScore}/100</h3>
+      <p style="color:var(--text-secondary);margin-top:4px">${correctCount} dari 10 soal benar</p>
+      
+      <div style="margin-top:12px;padding:12px;border-radius:12px;background:${passed ? 'rgba(34,181,115,0.1)' : 'rgba(239,68,68,0.08)'}">
+        <span style="font-weight:600;color:${passed ? 'var(--color-success)' : 'var(--color-error)'}">
+          ${passed ? ' Nilai ≥ 70 — Kamu LULUS!' : ' Nilai < 70 — Belum Tuntas'}
+        </span>
+      </div>
+      
+      ${passed ? `
+        <div style="margin-top:16px;padding:12px;background:linear-gradient(135deg,rgba(255,173,66,0.1),rgba(139,112,232,0.1));border-radius:12px;border:1px solid var(--color-accent)">
+          <span style="font-size:1.5rem"></span>
+          <p style="font-weight:700;color:var(--color-accent)">Master Koordinat!</p>
+        </div>` : ''}
+    </div>
+    
+    ${tikaBubble(passed
+        ? 'Selamat! Kamu benar-benar memahami titik koordinat!  Aku bangga padamu!'
+        : 'Jangan menyerah! Coba pelajari lagi materinya, lalu kuis lagi ya! ',
+        passed ? 'celebrating' : 'thinking', 60)}
+    
+    <!-- Review Answers -->
+    <div class="card" style="text-align:left;margin:20px 0;padding:20px">
+      <h4 style="font-weight:700;margin-bottom:12px"> Review Jawaban:</h4>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${state.kuisAnswers.map((a, i) => {
+          const q = state.kuisQuestions[i];
+          return `
+          <div style="display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:10px;background:${a.isCorrect ? 'rgba(34,181,115,0.06)' : 'rgba(239,68,68,0.06)'}">
+            <span style="font-size:1.1rem">${a.isCorrect ? '' : ''}</span>
+            <div style="flex:1;min-width:0">
+              <p style="font-size:0.88rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Soal ${i + 1}: ${q.question.substring(0, 50)}${q.question.length > 50 ? '...' : ''}</p>
+              <p style="font-size:0.8rem;color:var(--text-tertiary)">Jawabanmu: ${labels[a.selected]} ${a.isCorrect ? '' : '| Benar: ' + labels[a.correct]}</p>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    
+    <div class="nav-buttons" style="margin-top:20px">
+      <button class="btn btn-secondary" onclick="state.kuisStarted=false;renderKuis()">← Coba Kuis Lagi</button>
+      <button class="btn btn-primary" onclick="navigateTo('hasil')">Lanjut: Hasil Belajar →</button>
+    </div>
+  </div>`;
+    }
+
+    // ============================================================
+    // SCREEN: HASIL & KELUAR
+    // ============================================================
+    function renderHasil() {
+      markComplete('hasil');
+
+      const latihanData = state.latihanScores;
+      const kuisScore = state.bestKuisScore;
+      const gameScore = state.bestGameScore;
+      const kuisPassed = kuisScore >= 70;
+      const gameBadge = gameScore >= 80;
+      const latihanBest = Object.values(latihanData).some(l => l.stars === 3);
+
+      const badges = [];
+      if (gameBadge) badges.push({ name: 'Penjelajah Koordinat', desc: 'Skor game ≥ 80' });
+      if (kuisPassed) badges.push({ name: 'Master Koordinat', desc: 'Lulus kuis (≥ 70)' });
+      if (latihanBest) badges.push({ name: 'Bintang Latihan', desc: '3 bintang di latihan' });
+
+      const sections = ['tujuan', 'materi', 'latihan', 'game', 'kuis', 'hasil'];
+      const sectionNames = ['Tujuan Pembelajaran', 'Materi Pembelajaran', 'Latihan Koordinat', 'Game Cari Titikku!', 'Kuis Evaluasi', 'Hasil Belajar'];
+
+      const app = $('app');
+      app.innerHTML = `
+  <div class="section-container">
+    <div style="text-align:center;margin-bottom:24px;animation:fadeIn 0.5s ease">
+      <h2 class="section-title" style="margin-top:8px">Hasil Belajar</h2>
+      <p class="section-subtitle">Ringkasan perjalanan belajarmu</p>
+    </div>
+    
+    ${tikaBubble(kuisPassed
+        ? 'Selamat! Kamu telah menguasai Titik Koordinat! Aku senang bisa belajar bersamamu!'
+        : 'Terus berlatih ya! Kamu pasti bisa menguasai koordinat!',
+        kuisPassed ? 'celebrating' : 'happy', 70)}
+    
+    <!-- Completed Sections -->
+    <div class="card" style="margin-bottom:16px;padding:20px">
+      <h4 style="font-weight:700;margin-bottom:12px">Progress Pembelajaran</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        ${sections.map((s, i) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:8px;background:${state.completed.has(s) ? 'rgba(34,181,115,0.06)' : 'var(--bg-surface)'}">
+            <span style="font-size:0.88rem;${!state.completed.has(s) ? 'opacity:0.6' : 'font-weight:600'}">${sectionNames[i]}</span>
+            <span class="badge ${state.completed.has(s) ? 'badge-success' : 'badge-secondary'}" style="font-size:0.75rem;padding:2px 8px">${state.completed.has(s) ? 'Selesai' : 'Belum'}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    
+    <!-- Scores -->
+    <div class="card" style="margin-bottom:16px;padding:20px">
+      <h4 style="font-weight:700;margin-bottom:12px">Skor</h4>
+      
+      <!-- Latihan Scores -->
+      <div style="margin-bottom:12px">
+        <p style="font-weight:600;font-size:0.9rem;margin-bottom:8px">Latihan:</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          ${['mudah', 'sedang', 'sulit'].map(l => {
+          const d = latihanData[l];
+          return `<div style="flex:1;min-width:80px;text-align:center;padding:10px;border-radius:10px;background:var(--bg-surface)">
+              <p style="font-size:0.8rem;font-weight:600;text-transform:capitalize">${l}</p>
+              ${d ? `<p style="font-weight:700;color:var(--color-primary)">${d.score}/${d.total * 10}</p><div>${starsHTML(d.stars, '1rem')}</div>` : '<p style="color:var(--text-tertiary);font-size:0.8rem">Belum</p>'}
+            </div>`;
+        }).join('')}
+        </div>
+      </div>
+      
+      <!-- Game Score -->
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+        <div style="flex:1;min-width:120px;padding:12px;border-radius:10px;background:var(--bg-surface)">
+          <p style="font-size:0.85rem;font-weight:600">Game</p>
+          <p style="font-weight:700;font-size:1.3rem;color:var(--color-primary)">${gameScore}/120</p>
+          <div>${starsHTML(getStars(Math.round(gameScore / 120 * 100)), '1rem')}</div>
+        </div>
+        <div style="flex:1;min-width:120px;padding:12px;border-radius:10px;background:var(--bg-surface)">
+          <p style="font-size:0.85rem;font-weight:600">Kuis</p>
+          <p style="font-weight:700;font-size:1.3rem;color:${kuisPassed ? 'var(--color-success)' : 'var(--color-error)'}">${kuisScore}/100</p>
+          <span class="badge ${kuisPassed ? 'badge-success' : 'badge-error'}" style="margin-top:4px">${kuisPassed ? 'LULUS' : 'Belum Tuntas'}</span>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Badges -->
+    ${badges.length > 0 ? `
+    <div class="card" style="margin-bottom:16px;padding:20px">
+      <h4 style="font-weight:700;margin-bottom:12px">Lencana yang Diperoleh</h4>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        ${badges.map(b => `
+          <div style="text-align:center;padding:16px;border-radius:12px;background:linear-gradient(135deg,rgba(255,173,66,0.08),rgba(139,112,232,0.08));border:1px solid var(--color-accent);flex:1;min-width:120px">
+            <p style="font-weight:700;font-size:1rem;margin:0;color:var(--color-primary)">${b.name}</p>
+            <p style="font-size:0.8rem;color:var(--text-tertiary);margin-top:4px">${b.desc}</p>
+          </div>
+        `).join('')}
+      </div>
+    </div>` : ''}
+    
+    <!-- Tika's closing message -->
+    ${tikaBubble('Terima kasih sudah belajar bersamaku! Sampai jumpa di petualangan berikutnya!', 'waving', 80)}
+    
+    <!-- Actions / Navigation Buttons -->
+    <div class="nav-buttons" style="margin-top:24px">
+      <button class="btn btn-secondary" onclick="navigateTo('kuis')">← Kembali ke Kuis</button>
+      <button class="btn btn-primary" onclick="navigateTo('dashboard')">Menu Utama (Home)</button>
+      <button class="btn btn-danger" onclick="showExitModal()">Selesai & Keluar</button>
+    </div>
+  </div>`;
+    }
+
+    // ============================================================
+    // SCREEN: PROFIL PENGEMBANG
+    // ============================================================
+    function renderProfil() {
+      const developers = [
+        { name: 'Khoirul Anwar', nim: '25112104036', accent: 'blue' },
+        { name: 'Anggun Nainggolan', nim: '25112104070', accent: 'purple' },
+        { name: 'Santi Nur Alifah Puspitasari', nim: '25112104078', accent: 'purple' },
+        { name: 'Aura Adhy Cahyaningsih', nim: '25112104076', accent: 'blue' },
+      ];
+
+      const userAvatarSvg = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+      const nameIconSvg = `<svg class="profil-info-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+      const nimIconSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/></svg>`;
+
+      const app = $('app');
+      app.innerHTML = `
+  <div class="section-container wide">
+    <div style="text-align:center;margin-bottom:28px;animation:fadeIn 0.5s ease">
+      <span class="badge badge-primary" style="margin-bottom:10px">Tim Pengembang</span>
+      <h2 class="section-title">Profil Pengembang</h2>
+      <p class="section-subtitle" style="margin-bottom:0">Tim penyusun media pembelajaran interaktif <strong>Cari Titikku!</strong></p>
+    </div>
+
+    <div class="profil-grid">
+      ${developers.map((dev, i) => `
+        <div class="card profil-card ${dev.accent === 'purple' ? 'accent-purple' : ''}" style="animation:slideUp ${0.25 + i * 0.1}s ease both">
+          <div class="profil-avatar" aria-hidden="true">
+            ${userAvatarSvg}
+          </div>
+          <div class="profil-info">
+            <div class="profil-name-row">
+              ${nameIconSvg}
+              <h3 class="profil-name">${dev.name}</h3>
+            </div>
+            <div class="profil-nim-row">
+              ${nimIconSvg}
+              <span>NIM: ${dev.nim}</span>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="nav-buttons" style="justify-content:center">
+      <button class="btn btn-primary" onclick="navigateTo('dashboard')">← Kembali ke Dashboard</button>
+    </div>
+  </div>`;
+    }
+
+    // ============================================================
+    // GLOBAL NAVIGATION CONTROLS (PREV & NEXT)
+    // ============================================================
+    const SCREEN_ORDER = ['opening', 'dashboard', 'tujuan', 'materi', 'latihan', 'game', 'kuis', 'hasil'];
+
+    function goPrev() {
+      if (state.screen === 'materi') {
+        if (state.materiStep > 0) {
+          state.materiStep--;
+          renderMateri();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        navigateTo('tujuan');
+        return;
+      }
+      if (state.screen === 'latihan') {
+        if (state.latihanLevel !== null) {
+          state.latihanLevel = null;
+          renderLatihan();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        navigateTo('materi');
+        return;
+      }
+      if (state.screen === 'game') {
+        if (state.gameStarted) {
+          state.gameStarted = false;
+          renderGame();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        navigateTo('latihan');
+        return;
+      }
+      if (state.screen === 'kuis') {
+        if (state.kuisStarted) {
+          state.kuisStarted = false;
+          renderKuis();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        navigateTo('game');
+        return;
+      }
+
+      const idx = SCREEN_ORDER.indexOf(state.screen);
+      if (idx > 0) {
+        navigateTo(SCREEN_ORDER[idx - 1]);
+      } else {
+        navigateTo('dashboard');
+      }
+    }
+
+    function goNext() {
+      if (state.screen === 'materi') {
+        if (state.materiStep < 5) {
+          state.materiStep++;
+          renderMateri();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        markComplete('materi');
+        navigateTo('latihan');
+        return;
+      }
+      if (state.screen === 'latihan') {
+        if (state.latihanLevel === null) {
+          navigateTo('game');
+          return;
+        }
+        if (state.latihanCurrent < state.latihanQuestions.length) {
+          skipLatihanQuestion();
+          return;
+        }
+        navigateTo('game');
+        return;
+      }
+      if (state.screen === 'game') {
+        if (!state.gameStarted) {
+          startGame();
+          return;
+        }
+        if (state.gameMission < state.gameMissions.length) {
+          skipGameMission();
+          return;
+        }
+        navigateTo('kuis');
+        return;
+      }
+      if (state.screen === 'kuis') {
+        if (!state.kuisStarted) {
+          startKuis();
+          return;
+        }
+        if (state.kuisCurrent < state.kuisQuestions.length) {
+          nextKuisQuestion();
+          return;
+        }
+        navigateTo('hasil');
+        return;
+      }
+      if (state.screen === 'hasil') {
+        navigateTo('dashboard');
+        return;
+      }
+
+      const idx = SCREEN_ORDER.indexOf(state.screen);
+      if (idx >= 0 && idx < SCREEN_ORDER.length - 1) {
+        navigateTo(SCREEN_ORDER[idx + 1]);
+      } else {
+        navigateTo('dashboard');
+      }
+    }
+
+    function skipLatihanQuestion() {
+      state.latihanResults.push({ question: state.latihanCurrent, correct: false });
+      state.latihanCurrent++;
+      renderLatihan();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function skipGameMission() {
+      state.gameMission++;
+      renderGame();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ============================================================
+    // NAVBAR STYLES (injected)
+    // ============================================================
+    (function injectNavbarStyles() {
+      const style = document.createElement('style');
+      style.textContent = `
+    #navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--glass-border);
+      transition: transform 0.3s ease, background 0.4s ease;
+    }
+    #navbar.hidden { transform: translateY(-100%); pointer-events: none; opacity: 0; }
+    .navbar-inner {
+      max-width: 1100px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; height: 60px; gap: 8px;
+    }
+    .navbar-left { display: flex; align-items: center; gap: 6px; }
+    .navbar-logo { font-size: 1.25rem; }
+    .navbar-brand { font-size: 1.05rem; font-weight: 800; white-space: nowrap; }
+    .navbar-center { font-weight: 600; font-size: 0.95rem; color: var(--text-secondary); text-align: center; }
+    .navbar-right { display: flex; align-items: center; gap: 6px; }
+    .navbar-btn {
+      background: var(--bg-surface) !important;
+      color: var(--text-primary) !important;
+      border: 1px solid var(--border) !important;
+      box-shadow: 0 2px 8px var(--shadow);
+      font-size: 0.95rem !important;
+      width: 38px !important; height: 38px !important;
+      border-radius: 10px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .navbar-btn:hover { background: var(--bg-card) !important; transform: scale(1.05); }
+    
+    @media (max-width: 768px) {
+      .navbar-brand { display: none; }
+      .navbar-center { font-size: 0.85rem; }
+    }
+    @media (max-width: 480px) {
+      .navbar-center { display: none; }
+    }
+  `;
+      document.head.appendChild(style);
+    })();
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      initScratchpad();
+      navigateTo('loading');
+    });
+
+    // Global navigation functions
+    window.navigateTo = navigateTo;
+    window.goPrev = goPrev;
+    window.goNext = goNext;
+    window.skipLatihanQuestion = skipLatihanQuestion;
+    window.skipGameMission = skipGameMission;
+    window.showHelp = showHelp;
+    window.closeHelp = closeHelp;
+    window.toggleTheme = toggleTheme;
+    window.showExitModal = showExitModal;
+    window.closeExitModal = closeExitModal;
+    window.confirmExit = confirmExit;
+    window.resetAllProgress = resetAllProgress;
+    window.openScratchpad = openScratchpad;
+    window.closeScratchpad = closeScratchpad;
+    window.clearScratchpad = clearScratchpad;
+    window.setScratchColor = setScratchColor;
+    window.playClickSound = playClickSound;
+    window.playJokowiSound = playJokowiSound;
+    window.startLearningWithSound = startLearningWithSound;
+    window.toggleBGM = toggleBGM;
+    window.startBGM = startBGM;
+    window.renderProfil = renderProfil;
+  </script>
+</body>
+
+</html>
